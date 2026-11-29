@@ -79,7 +79,7 @@ How to use it is in **Help** inside WittyMediaServer: see Music, audiobooks and 
 
 ## How to get it
 
-An admin adds it from the module store inside WittyMediaServer: **Settings → Modules**, then **Browse the store**, then **Add** beside WittyVisualizer. The range this version fits is in `module.json`: WittyMediaServer 0.9.0-alpha through 0.9.x, module API 6. The server takes modules made for its own series only, so older servers can't use this version. How modules work on the server is in its [docs/MODULES.md](https://github.com/wittywilla/WittyMediaServer/blob/master/docs/MODULES.md).
+An admin adds it from the module store inside WittyMediaServer: **Settings → Module store**, then **Browse**, then **Install** beside WittyVisualizer. The range this version fits is in `module.json`: WittyMediaServer 0.9.0-alpha through 0.9.x, module API 6. The server takes modules made for its own series only: this version is for 0.9 servers, and servers 0.8.x keep the 0.4.x line. How modules work on the server is in its [docs/MODULES.md](https://github.com/wittywilla/WittyMediaServer/blob/v0.9.0-alpha/docs/MODULES.md).
 
 WittyMediaPlayer builds it in, so there's nothing to add there.
 
@@ -112,7 +112,7 @@ npm run build:bundle
 That builds with WittyModule's one web builder (`kit/web/build-bundle.mjs`, from a WittyModule checkout beside this one, or `WITTYMODULE=<checkout>`), and makes one script and one stylesheet, as a server installs them. To check the manifest:
 
 ```bash
-go run github.com/wittywilla/wittymodule/cmd/wittymodule@v0.5.4 check .
+go run github.com/wittywilla/wittymodule/cmd/wittymodule@v0.6.0 check .
 ```
 
 ```bash
@@ -146,9 +146,9 @@ format.ts                        reads effect files; refuses unsafe ones someone
 
 To use it in another app, see [Embedding](wiki/Embedding.md) and the rest of [wiki/](wiki/Home.md).
 
-## Module API 5
+## Module API 6
 
-Since 0.4.0, WittyVisualizer is built for module API 5 and carries `integration.json`. It asks for web host API 5 and SDUI catalogue revision 8, and claims no routes, Settings sections or other hooks: WittyModule 0.5.4 has no hook for the audio player's visualizer place, so the server draws the bundle's `VisualizerStage` and `currentSession` there. Its `register(host)` export returns nothing yet. It has no service and keeps no data: each person's choices are its settings, saved by the server.
+WittyVisualizer 0.5.0 is built for module API 6 and carries `integration.json`. It asks for web host API 5 and SDUI catalogue revision 8, and claims no routes, Settings sections or other hooks: WittyModule 0.6.0 has no hook for the audio player's visualizer place, so the server draws the bundle's `VisualizerStage` and `currentSession` there. Its `register(host)` export returns nothing yet. It has no service and keeps no data: each person's choices are its settings, saved by the server.
 
 ## In every app: its server-driven UI
 
@@ -156,9 +156,9 @@ It carries its own `sdui.json`: its theme scope, and **Settings, Visualizer** (e
 
 **Stays in WittyVisualizer's own code:** the visualizer renderer itself, drawn over the music views of every look.
 
-The file is checked with `wittymodule check` and described in WittyMediaServer's [docs/SDUI-MODULES.md](https://github.com/wittywilla/WittyMediaServer/blob/master/docs/SDUI-MODULES.md).
+The file is checked with `wittymodule check` and described in WittyMediaServer's [docs/SDUI-MODULES.md](https://github.com/wittywilla/WittyMediaServer/blob/v0.9.0-alpha/docs/SDUI-MODULES.md).
 
-**Working on a Mac?** Start with WittyMediaServer's [MAC-START-HERE.md](https://github.com/wittywilla/WittyMediaServer/blob/v0.8.1-alpha/MAC-START-HERE.md): what to install, what to clone, and every Mac task in order: this repository's is item 7.8 (wittywilla/WittyMediaPlayer#24).
+**Working on a Mac?** Start with WittyMediaServer's [MAC-START-HERE.md](https://github.com/wittywilla/WittyMediaServer/blob/v0.9.0-alpha/MAC-START-HERE.md): what to install, what to clone, and every Mac task in order: this repository's is item 7.8 (wittywilla/WittyMediaPlayer#24).
 
 ## Licence
 
