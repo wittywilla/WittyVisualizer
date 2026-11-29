@@ -490,8 +490,13 @@ export class Session {
       this.statsAt = now
       this.frames = 0
       this.frameCost = 0
-      const tapState = tap.state()
-      this.status = { ...was, fps: Math.round(fps), width: canvas.width, height: canvas.height, scale: this.budget.scale, frameMs: Math.round(ms * 10) / 10, beats: a.beatCount, tap: tapState, tapWhy: tap.why() }
+      // Started before the player had its element: listen to it now that it's there.
+      if (tap.waiting?.() && this.media?.()) {
+        tap.close()
+        this.tap = openTap(this.media())
+      }
+      const tapState = this.tap!.state()
+      this.status = { ...was, fps: Math.round(fps), width: canvas.width, height: canvas.height, scale: this.budget.scale, frameMs: Math.round(ms * 10) / 10, beats: a.beatCount, tap: tapState, tapWhy: this.tap!.why() }
       this.emit()
     }
   }

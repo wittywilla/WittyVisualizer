@@ -30,6 +30,8 @@ export interface AudioTap {
   // Call from a press or a click.
   resume(): Promise<void>
   close(): void
+  // True while there was no player to listen to: the session opens it again once there is one.
+  waiting?(): boolean
 }
 
 type Captureable = HTMLMediaElement & { captureStream?: () => MediaStream }
@@ -154,9 +156,15 @@ class RouteTap implements AudioTap {
 // When the sound can't be heard: slow swells and a soft pulse, so the picture still moves.
 class PatternTap implements AudioTap {
   private at = 0
-  constructor(private reason: string) {}
+  private reason: string
+  private noPlayer: boolean
+  constructor(reason: string, noPlayer = false) {
+    this.reason = reason
+    this.noPlayer = noPlayer
+  }
   state(): TapState { return 'pattern' }
   why() { return this.reason }
+  waiting() { return this.noPlayer }
   rate() { return 44100 }
   read(left: Float32Array, right: Float32Array) {
     const r = 44100, n = left.length
@@ -176,7 +184,7 @@ class PatternTap implements AudioTap {
 }
 
 export function openTap(el: HTMLMediaElement | null): AudioTap {
-  if (!el) return new PatternTap('Nothing is playing yet.')
+  if (!el) return new PatternTap('Nothing is playing yet.', true)
   if (typeof AudioContext === 'undefined') return new PatternTap('This browser can\'t listen to the music, so the picture is following a pattern.')
   if (!readable(el)) return new PatternTap('This server is on a different address from this page, so its sound can\'t be read here. The picture is following a pattern.')
   try {
