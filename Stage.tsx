@@ -281,6 +281,14 @@ function SettingsDialog({ session: s, onClose }: { session: Session; onClose: ()
   const [adding, setAdding] = useState(false)
   const [addMsg, setAddMsg] = useState('')
   const custom = s.effects.filter((e) => !e.builtin)
+  // Focus goes into the dialog, so a remote's arrows and Back act on it, and back to where it was
+  // (the settings button) when it closes.
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null
+    box.current?.querySelector<HTMLElement>('button, select, input, [tabindex]:not([tabindex="-1"])')?.focus()
+    return () => { if (before?.isConnected) before.focus() }
+  }, [])
   const onFile = async (file: File | undefined) => {
     if (!file) return
     if (file.size > MAX_USER_BYTES) { setAddMsg(`That file is too large. An effect can be up to ${MAX_USER_BYTES / 1024} KB.`); return }
@@ -293,7 +301,7 @@ function SettingsDialog({ session: s, onClose }: { session: Session; onClose: ()
   return (
     <div className="wv-dialog-back" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
       onKeyDown={(e) => { if (e.key === 'Escape' || e.key === 'GoBack' || e.key === 'BrowserBack') { e.preventDefault(); e.stopPropagation(); onClose() } }}>
-      <div className="wv-dialog wide" role="dialog" aria-modal="true" aria-labelledby="wv-settings-title">
+      <div ref={box} className="wv-dialog wide" role="dialog" aria-modal="true" aria-labelledby="wv-settings-title">
         <div className="wv-dialog-head">
           <h2 id="wv-settings-title">Visualizer</h2>
           <IconButton icon={ICON.close} label="Close settings" onClick={onClose} />
