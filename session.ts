@@ -31,6 +31,9 @@ const CUSTOM_KEY = 'wms.visualizer.custom'
 const MAX_CUSTOM = 8
 const LONG_EDGE = 1920 // past this, more pixels cost more than they show
 const TRANSITION = 2.4
+// After this many seconds of paused or ended music, the picture is drawn at QUIET_FPS.
+const QUIET_AFTER = 3
+const QUIET_FPS = 5
 
 export type Place = 'panel' | 'mini' | 'full'
 
@@ -80,6 +83,7 @@ export class Session {
   private mixStyle = 0
   private mixFor = TRANSITION
   private shownFor = 0
+  private quietFor = 0 // seconds the music has been paused or ended
   private wanted = false // someone wants it to run
   private visible = true // on screen, and its tab is too
   private saveTimer = 0
@@ -391,6 +395,23 @@ export class Session {
     this.emit()
   }
 
+  private replaceGone() {
+    const there = (id: string | null) => !!id && this.effects.some((e) => e.id === id)
+    if (there(this.toId)) {
+      this.fromId = this.toId
+      this.toId = null
+      this.mix = 0
+    } else {
+      this.toId = null
+      const id = this.cycle.next(this.inRunning().map((e) => e.id), this.settings.random)
+      if (!there(id) || id === this.fromId) return
+      this.fromId = id
+    }
+    this.shownFor = 0
+    this.status = { ...this.status, effect: this.fromId! }
+    this.emit()
+  }
+
   private finishMix() {
     if (!this.toId) return
     const gone = this.fromId
@@ -407,6 +428,11 @@ export class Session {
     const gap = this.budget.frameGap
     const since = (now - this.lastFrame) / 1000
     if (gap && since < gap - 0.002) return
+    // Music paused or ended: after a moment, a few frames a second are plenty, and a TV left on
+    // the player doesn't keep its graphics chip busy for a still song.
+    const m = this.media?.()
+    this.quietFor = m && (m.paused || m.ended) ? this.quietFor + since : 0
+    if (this.quietFor > QUIET_AFTER && since < 1 / QUIET_FPS) return
     this.lastFrame = now
     const dt = Math.max(0.001, Math.min(0.25, since))
     const began = performance.now()
@@ -426,7 +452,12 @@ export class Session {
     const cycle = this.settings.cycleSec
     if (cycle > 0 && !this.toId && this.shownFor >= cycle) this.next()
 
-    if (this.prepareFor(this.fromId) === null) return
+    if (this.prepareFor(this.fromId) === null) {
+      // The effect on screen is gone: removed, or it couldn't start on this device. The one coming
+      // in takes its place at once, else the next; waiting for it left the picture black.
+      this.replaceGone()
+      return
+    }
     let incoming: string | null = null
     if (this.toId) {
       const ready = this.prepareFor(this.toId)
@@ -459,8 +490,13 @@ export class Session {
       this.statsAt = now
       this.frames = 0
       this.frameCost = 0
-      const tapState = tap.state()
-      this.status = { ...was, fps: Math.round(fps), width: canvas.width, height: canvas.height, scale: this.budget.scale, frameMs: Math.round(ms * 10) / 10, beats: a.beatCount, tap: tapState, tapWhy: tap.why() }
+      // Started before the player had its element: listen to it now that it's there.
+      if (tap.waiting?.() && this.media?.()) {
+        tap.close()
+        this.tap = openTap(this.media())
+      }
+      const tapState = this.tap!.state()
+      this.status = { ...was, fps: Math.round(fps), width: canvas.width, height: canvas.height, scale: this.budget.scale, frameMs: Math.round(ms * 10) / 10, beats: a.beatCount, tap: tapState, tapWhy: this.tap!.why() }
       this.emit()
     }
   }
