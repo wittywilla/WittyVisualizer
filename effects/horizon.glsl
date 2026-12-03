@@ -14,7 +14,7 @@ vec3 land(float x, float row) {
   return vec3((x / WIDE - 0.5) * 3.1, -0.62 + h * h * 0.8 * (0.6 + 0.6 * intensity), z);
 }
 vec2 view(vec3 p) { return vec2(p.x / p.z, (p.y + 0.0) / p.z + 0.26); }
-void quad(int i, inout vec2 c, out vec2 pos, out vec4 color) {
+void wvQuad(int i, inout vec2 c, out vec2 pos, out vec4 color) {
   vec3 a, b;
   float rows = WIDE * (DEEP + 1.0);
   float f = float(i);
