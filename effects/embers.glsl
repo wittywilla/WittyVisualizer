@@ -7,7 +7,7 @@
 }
 */
 #ifdef WV_QUAD
-void quad(int i, inout vec2 c, out vec2 pos, out vec4 color) {
+void wvQuad(int i, inout vec2 c, out vec2 pos, out vec4 color) {
   float f = float(i);
   vec2 p;
   float glow, size, tone;

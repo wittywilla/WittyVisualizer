@@ -83,6 +83,11 @@ struct Headless {
 #if defined(Q_OS_WIN)
         QRhiD3D11InitParams params;
         rhi.reset(QRhi::create(QRhi::D3D11, &params));
+#elif defined(Q_OS_APPLE)
+        // Metal needs no window either; Qt's shader tools turn each effect into Metal's own
+        // language, which has words of its own an effect mustn't use.
+        QRhiMetalInitParams params;
+        rhi.reset(QRhi::create(QRhi::Metal, &params));
 #endif
         if (!rhi) {
             QRhiNullInitParams null;
