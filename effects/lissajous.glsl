@@ -12,7 +12,7 @@ vec2 knot(float x) {
   vec2 s = vec2(waveL(x), waveR(fract(x + 0.07)));
   return rot(flow * 0.07) * (s * (1.4 + 0.8 * intensity));
 }
-void quad(int i, inout vec2 c, out vec2 pos, out vec4 color) {
+void wvQuad(int i, inout vec2 c, out vec2 pos, out vec4 color) {
   float f = float(i) / 511.0;
   vec2 a = knot(f), b = knot(f + 1.0 / 511.0);
   vec2 along = b - a;

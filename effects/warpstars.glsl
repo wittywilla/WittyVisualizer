@@ -8,7 +8,7 @@
 */
 #ifdef WV_QUAD
 vec2 project(vec2 xy, float z) { return xy / max(z, 0.02); }
-void quad(int i, inout vec2 c, out vec2 pos, out vec4 color) {
+void wvQuad(int i, inout vec2 c, out vec2 pos, out vec4 color) {
   float f = float(i);
   vec2 xy = (vec2(hash(f * 1.31), hash(f * 2.77)) - 0.5) * 2.4;
   xy = rot(flow * 0.04) * xy;

@@ -26,7 +26,8 @@ void main() {
 }
 
 //@ quad-vert
-// Runs an effect's quad() for each corner of each of its quads, with no vertex data.
+// Runs an effect's wvQuad() for each corner of each of its quads, with no vertex data. Not quad(): that
+// is a word of Metal's shading language, and an effect named so can't be drawn on a Mac.
 WV_VOUT(0) vec2 vTex;
 WV_VOUT(1) vec4 vColor;
 void main() {
@@ -35,7 +36,7 @@ void main() {
   vec2 pos;
   vec4 color;
   vec2 tex = c; // an effect sets tex.x to 0 for a line that doesn't fade along its length
-  quad(WV_VERTEX_ID / 6, tex, pos, color);
+  wvQuad(WV_VERTEX_ID / 6, tex, pos, color);
   vTex = tex;
   vColor = color;
   gl_Position = vec4(pos.x, pos.y * iHost.y, 0.0, 1.0);
