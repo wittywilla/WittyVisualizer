@@ -5,7 +5,7 @@
   "inputs": {
     "uniforms": {
       "binding": 0,
-      "bytes": 144,
+      "bytes": 208,
       "layout": "std140",
       "vec4": [
         "iTimes",
@@ -16,7 +16,8 @@
         "iPalB",
         "iPalC",
         "iPalD",
-        "iParams"
+        "iBeats",
+        "iParams[4]"
       ]
     },
     "iAudio": {

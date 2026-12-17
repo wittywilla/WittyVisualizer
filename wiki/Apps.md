@@ -9,7 +9,7 @@ WittyVisualizer ships data; an app owns the drawing, the keys and the controls. 
 
 | Binding | What |
 |---|---|
-| 0 | A uniform block of nine `vec4`, 144 bytes, std140: `iTimes` (time, flow, dt, beat count), `iBands` (bass, mid, treble, level), `iStyle` (intensity, calm, seed, beat), `iView` (width, height, aspect, 0), `iPalA` to `iPalD` (the colour family: a + b cos(2 pi (c t + d))), `iParams` (seconds since the last four beats, newest first). `witty-visualizer-core` packs it with `to_std140_bytes()`. |
+| 0 | A uniform block of thirteen `vec4`, 208 bytes, std140: `iTimes` (time, flow, dt, beat count), `iBands` (bass, mid, treble, level), `iStyle` (intensity, calm, seed, beat), `iView` (width, height, aspect, 0), `iPalA` to `iPalD` (the colour family: a + b cos(2 pi (c t + d))), `iBeats` (seconds since the last four beats, newest first), `iParams[4]` (sixteen floats of the effect's own settings, zeros for now). `witty-visualizer-core` packs it with `to_std140_bytes()`. |
 | 1 | `iAudio`, a 512 x 68 `r8unorm` texture: row 0 the spectrum, rows 1 and 2 the left and right waves, row 3 the falling peaks, rows 4 to 67 the spectrum's history, newest first. |
 | 2 | `iPrev`, the effect's own last picture (`rgba8unorm`, alpha kept), only for an effect with `"feedback": true`. Bind something (a black texture) otherwise. |
 | 3 | A linear, clamped sampler. |

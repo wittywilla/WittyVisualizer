@@ -100,8 +100,9 @@ fn uniforms(time: f32, palette: usize) -> Vec<u8> {
     for k in ["a", "b", "c", "d"] {
         v.extend(vec3(k));
     }
-    v.extend([0.1, 0.6, 1.1, 1.7]); // iParams: seconds since the last four beats
-    assert_eq!(v.len() * 4, 144);
+    v.extend([0.1, 0.6, 1.1, 1.7]); // iBeats: seconds since the last four beats
+    v.extend([0.0; 16]); // iParams
+    assert_eq!(v.len() * 4, 208);
     f32s(&v)
 }
 

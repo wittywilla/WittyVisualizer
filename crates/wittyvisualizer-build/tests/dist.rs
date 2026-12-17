@@ -86,15 +86,21 @@ fn transitions_and_guard_are_valid_passes() {
 }
 
 #[test]
-fn the_uniform_block_is_nine_vec4_in_the_documented_order() {
+fn the_uniform_block_is_thirteen_vec4_in_the_documented_order() {
     let lib = dist_file("lib.wgsl");
-    let names = ["iTimes", "iBands", "iStyle", "iView", "iPalA", "iPalB", "iPalC", "iPalD", "iParams"];
+    let names = ["iTimes", "iBands", "iStyle", "iView", "iPalA", "iPalB", "iPalC", "iPalD", "iBeats"];
     let mut at = lib.find("struct Frame").unwrap();
     for n in names {
         let next = lib[at..].find(&format!("{n}: vec4<f32>")).unwrap_or_else(|| panic!("{n} out of order"));
         at += next;
     }
-    assert!(!lib[lib.find("struct Frame").unwrap()..].split('}').next().unwrap().contains("iBeats"));
+    assert!(
+        lib[lib.find("struct Frame").unwrap()..]
+            .split('}')
+            .next()
+            .unwrap()
+            .contains("iBeats: vec4<f32>,\n    iParams: array<vec4<f32>, 4>")
+    );
 }
 
 #[test]

@@ -2,13 +2,14 @@
 // the header the build step adds (the uniform block `Frame`, the textures iAudio and iPrev
 // and the sampler), then this file, then the effect, then the app's entry point.
 //
-// Frame is nine vec4 in std140 (144 bytes), in this order:
+// Frame is thirteen vec4 in std140 (208 bytes), in this order:
 //   iTimes   time, flow (time that runs faster with the music), dt, beats so far
 //   iBands   bass, mid, treble, level: 0 to 1, each following its own loudness
 //   iStyle   intensity, calm (0 or 1), this effect's seed (0 to 1), beat pulse (0 to 1)
 //   iView    width, height, width / height, 0
 //   iPalA..D the colours: a + b * cos(2 pi (c t + d)), one vec4 each (rgb, 0)
-//   iParams  seconds since the last four beats, newest first (60 when there is none)
+//   iBeats   seconds since the last four beats, newest first (60 when there is none)
+//   iParams  four vec4: sixteen floats of per-effect settings (zeros for now)
 // iAudio is 512 x 68: row 0 the spectrum, rows 1 and 2 the left and right waves, row 3
 // the spectrum's falling peaks, rows 4 to 67 the spectrum's history, newest row first.
 // iPrev is this effect's own last picture, for an effect that says "feedback": true.
@@ -29,7 +30,6 @@
 #define seed iStyle.z
 #define aspect iView.z
 #define resolution iView.xy
-#define iBeats iParams
 
 #define WV_AUDIO_ROWS 68.0
 float wv_row(float x, float row) { return WV_TEX_LOD(iAudio, vec2(x, (row + 0.5) / WV_AUDIO_ROWS)).r; }

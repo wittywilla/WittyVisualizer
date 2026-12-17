@@ -13,63 +13,63 @@ fn effect(uv_4: vec2<f32>) -> vec4<f32> {
     var heard: f32;
 
     uv_5 = uv_4;
-    let _e23 = uv_5;
-    let _e24 = centred(_e23);
-    p_10 = _e24;
-    let _e26 = p_10;
-    r = length(_e26);
-    let _e29 = p_10;
+    let _e25 = uv_5;
+    let _e26 = centred(_e25);
+    p_10 = _e26;
+    let _e28 = p_10;
+    r = length(_e28);
     let _e31 = p_10;
-    a_5 = atan2(_e29.y, _e31.x);
-    let _e45 = r;
-    c_1 = mix(vec3<f32>(0.01f, 0.01f, 0.03f), vec3<f32>(0.03f, 0.02f, 0.07f), vec3(smoothstep(1.1f, 0f, _e45)));
+    let _e33 = p_10;
+    a_5 = atan2(_e31.y, _e33.x);
+    let _e47 = r;
+    c_1 = mix(vec3<f32>(0.01f, 0.01f, 0.03f), vec3<f32>(0.03f, 0.02f, 0.07f), vec3(smoothstep(1.1f, 0f, _e47)));
     loop {
-        let _e52 = i_2;
-        if !((_e52 < 6i)) {
+        let _e54 = i_2;
+        if !((_e54 < 6i)) {
             break;
         }
         {
-            let _e59 = i_2;
-            n_2 = (f32(_e59) / 6f);
-            let _e65 = n_2;
-            let _e70 = global.iBands;
-            let _e73 = global.iStyle;
-            let _e78 = global.iTimes;
-            let _e82 = n_2;
-            radius = (((0.16f + (_e65 * 0.17f)) + ((0.05f * _e70.x) * _e73.x)) + (0.012f * sin(((_e78.y * 0.3f) + (_e82 * 6f)))));
-            let _e91 = a_5;
-            let _e93 = i_2;
-            let _e97 = global.iTimes;
-            let _e100 = n_2;
-            let _e109 = global.iBands;
-            let _e111 = global.iStyle;
-            wobble = ((0.012f * sin(((_e91 * (3f + f32(_e93))) + (_e97.y * (0.25f + (_e100 * 0.2f)))))) * (0.4f + (_e109.y * _e111.x)));
-            let _e117 = r;
-            let _e118 = radius;
-            let _e120 = wobble;
-            d = abs(((_e117 - _e118) - _e120));
-            let _e124 = d;
+            let _e61 = i_2;
+            n_2 = (f32(_e61) / 6f);
+            let _e67 = n_2;
+            let _e72 = global.iBands;
+            let _e75 = global.iStyle;
+            let _e80 = global.iTimes;
+            let _e84 = n_2;
+            radius = (((0.16f + (_e67 * 0.17f)) + ((0.05f * _e72.x) * _e75.x)) + (0.012f * sin(((_e80.y * 0.3f) + (_e84 * 6f)))));
+            let _e93 = a_5;
+            let _e95 = i_2;
+            let _e99 = global.iTimes;
+            let _e102 = n_2;
+            let _e111 = global.iBands;
+            let _e113 = global.iStyle;
+            wobble = ((0.012f * sin(((_e93 * (3f + f32(_e95))) + (_e99.y * (0.25f + (_e102 * 0.2f)))))) * (0.4f + (_e111.y * _e113.x)));
+            let _e119 = r;
+            let _e120 = radius;
+            let _e122 = wobble;
+            d = abs(((_e119 - _e120) - _e122));
             let _e126 = d;
-            let _e132 = d;
-            glow = (exp(((-(_e124) * _e126) * 700f)) + ((0.35f * exp((-(_e132) * 18f))) * 0.25f));
-            let _e143 = n_2;
-            let _e147 = spectrum((0.05f + (_e143 * 0.6f)));
-            heard = _e147;
-            let _e149 = c_1;
-            let _e151 = n_2;
-            let _e155 = global.iTimes;
-            let _e160 = palette(((0.3f + (_e151 * 0.45f)) + (_e155.y * 0.01f)));
-            let _e161 = glow;
-            let _e165 = heard;
-            let _e167 = global.iStyle;
-            let _e172 = global.iBands;
-            c_1 = (_e149 + ((_e160 * _e161) * ((0.35f + ((0.9f * _e165) * _e167.x)) + (0.3f * _e172.w))));
+            let _e128 = d;
+            let _e134 = d;
+            glow = (exp(((-(_e126) * _e128) * 700f)) + ((0.35f * exp((-(_e134) * 18f))) * 0.25f));
+            let _e145 = n_2;
+            let _e149 = spectrum((0.05f + (_e145 * 0.6f)));
+            heard = _e149;
+            let _e151 = c_1;
+            let _e153 = n_2;
+            let _e157 = global.iTimes;
+            let _e162 = palette(((0.3f + (_e153 * 0.45f)) + (_e157.y * 0.01f)));
+            let _e163 = glow;
+            let _e167 = heard;
+            let _e169 = global.iStyle;
+            let _e174 = global.iBands;
+            c_1 = (_e151 + ((_e162 * _e163) * ((0.35f + ((0.9f * _e167) * _e169.x)) + (0.3f * _e174.w))));
         }
         continuing {
-            let _e56 = i_2;
-            i_2 = (_e56 + 1i);
+            let _e58 = i_2;
+            i_2 = (_e58 + 1i);
         }
     }
-    let _e178 = c_1;
-    return vec4<f32>(_e178.x, _e178.y, _e178.z, 1f);
+    let _e180 = c_1;
+    return vec4<f32>(_e180.x, _e180.y, _e180.z, 1f);
 }

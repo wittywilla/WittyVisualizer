@@ -10,8 +10,8 @@ use naga::front::glsl::{Frontend, Options};
 use naga::valid::{Capabilities, ModuleInfo, ValidationFlags, Validator};
 use naga::{Module, ShaderStage};
 
-/// The members of the uniform block every effect gets: nine vec4, 144 bytes, std140.
-pub const FRAME_BLOCK: &str = "  vec4 iTimes;\n  vec4 iBands;\n  vec4 iStyle;\n  vec4 iView;\n  vec4 iPalA;\n  vec4 iPalB;\n  vec4 iPalC;\n  vec4 iPalD;\n  vec4 iParams;\n";
+/// The members of the uniform block every effect gets: thirteen vec4, 208 bytes, std140.
+pub const FRAME_BLOCK: &str = "  vec4 iTimes;\n  vec4 iBands;\n  vec4 iStyle;\n  vec4 iView;\n  vec4 iPalA;\n  vec4 iPalB;\n  vec4 iPalC;\n  vec4 iPalD;\n  vec4 iBeats;\n  vec4 iParams[4];\n";
 
 /// What a program's header declares: a block, textures, and samplers.
 pub struct Inputs {

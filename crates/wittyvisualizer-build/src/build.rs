@@ -141,7 +141,7 @@ pub fn build(root: &Path) -> Result<Vec<(String, String)>, String> {
             "note": "Effects are data: an app puts lib, then the effect, then entry in front of its own pipeline. See docs/RUST-PORT.md.",
             "maxCost": MAX_COST,
             "inputs": {
-                "uniforms": { "binding": 0, "bytes": 144, "layout": "std140", "vec4": ["iTimes", "iBands", "iStyle", "iView", "iPalA", "iPalB", "iPalC", "iPalD", "iParams"] },
+                "uniforms": { "binding": 0, "bytes": 208, "layout": "std140", "vec4": ["iTimes", "iBands", "iStyle", "iView", "iPalA", "iPalB", "iPalC", "iPalD", "iBeats", "iParams[4]"] },
                 "iAudio": { "binding": 1, "width": 512, "height": 68, "format": "r8unorm", "filter": "linear", "rows": "0 spectrum, 1 left wave, 2 right wave, 3 peaks, 4..67 history newest first" },
                 "iPrev": { "binding": 2, "format": "rgba8unorm", "only": "effects with feedback" },
                 "iSamp": { "binding": 3, "filter": "linear", "address": "clamp" }
