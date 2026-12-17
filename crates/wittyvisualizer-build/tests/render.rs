@@ -8,6 +8,7 @@
 
 use std::path::PathBuf;
 use wgpu::util::DeviceExt;
+use witty_visualizer_core::uniforms::Uniforms;
 
 const W: u32 = 512;
 const H: u32 = 288;
@@ -72,38 +73,34 @@ fn audio_rows() -> Vec<u8> {
     px
 }
 
+/// One frame's uniform block, packed by `witty-visualizer-core` exactly as the apps pack it.
 fn uniforms(time: f32, palette: usize) -> Vec<u8> {
     let p: serde_json::Value = serde_json::from_str(&dist("palettes.json")).unwrap();
     let pal = &p["palettes"][palette];
-    let vec3 = |k: &str| -> [f32; 4] {
+    let vec3 = |k: &str| -> [f32; 3] {
         let a = pal[k].as_array().unwrap();
-        [a[0].as_f64().unwrap() as f32, a[1].as_f64().unwrap() as f32, a[2].as_f64().unwrap() as f32, 0.0]
+        [a[0].as_f64().unwrap() as f32, a[1].as_f64().unwrap() as f32, a[2].as_f64().unwrap() as f32]
     };
-    let mut v: Vec<f32> = vec![
+    let u = Uniforms {
         time,
-        time * 1.2,
-        1.0 / 60.0,
-        7.0, // iTimes
-        0.7,
-        0.55,
-        0.4,
-        0.6, // iBands
-        1.0,
-        0.0,
-        0.37,
-        0.5, // iStyle
-        W as f32,
-        H as f32,
-        W as f32 / H as f32,
-        0.0, // iView
-    ];
-    for k in ["a", "b", "c", "d"] {
-        v.extend(vec3(k));
-    }
-    v.extend([0.1, 0.6, 1.1, 1.7]); // iBeats: seconds since the last four beats
-    v.extend([0.0; 16]); // iParams
-    assert_eq!(v.len() * 4, 208);
-    f32s(&v)
+        flow: time * 1.2,
+        dt: 1.0 / 60.0,
+        beat_count: 7.0,
+        bass: 0.7,
+        mid: 0.55,
+        treble: 0.4,
+        level: 0.6,
+        intensity: 1.0,
+        calm: false,
+        seed: 0.37,
+        beat: 0.5,
+        width: W as f32,
+        height: H as f32,
+        palette: ["a", "b", "c", "d"].map(vec3),
+        beat_ages: [0.1, 0.6, 1.1, 1.7],
+        params: [0.0; 16],
+    };
+    u.to_std140_bytes().to_vec()
 }
 
 struct Bench<'a> {

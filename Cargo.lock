@@ -1345,6 +1345,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "witty-visualizer-core"
+version = "0.10.0-alpha"
+source = "git+https://github.com/wittywilla/WittyModule?branch=sdk%2Fwitty-0.10#5a41f78d294c90721af8a434cee766b9011a9543"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "wittyvisualizer-build"
 version = "0.6.0"
 dependencies = [
@@ -1354,6 +1362,7 @@ dependencies = [
  "serde",
  "serde_json",
  "wgpu",
+ "witty-visualizer-core",
 ]
 
 [[package]]
