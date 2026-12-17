@@ -26,11 +26,18 @@ pub struct Inputs {
 }
 
 /// The inputs of an effect.
-pub const EFFECT: Inputs = Inputs { block: "Frame", members: FRAME_BLOCK, textures: &[("iAudio", 1), ("iPrev", 2)], samplers: &[("iSamp", 3)] };
+pub const EFFECT: Inputs =
+    Inputs { block: "Frame", members: FRAME_BLOCK, textures: &[("iAudio", 1), ("iPrev", 2)], samplers: &[("iSamp", 3)] };
 /// The inputs of a transition.
-pub const TRANSITION: Inputs = Inputs { block: "Mix", members: "  vec4 iMix;\n  vec4 iView;\n", textures: &[("iA", 1), ("iB", 2)], samplers: &[("iSamp", 3)] };
+pub const TRANSITION: Inputs =
+    Inputs { block: "Mix", members: "  vec4 iMix;\n  vec4 iView;\n", textures: &[("iA", 1), ("iB", 2)], samplers: &[("iSamp", 3)] };
 /// The inputs of the flash guard's passes.
-pub const GUARD: Inputs = Inputs { block: "Guard", members: "  vec4 iGuardP;\n  vec4 iView;\n", textures: &[("iPicture", 1), ("iGuard", 2)], samplers: &[("iSamp", 3), ("iSampN", 4)] };
+pub const GUARD: Inputs = Inputs {
+    block: "Guard",
+    members: "  vec4 iGuardP;\n  vec4 iView;\n",
+    textures: &[("iPicture", 1), ("iGuard", 2)],
+    samplers: &[("iSamp", 3), ("iSampN", 4)],
+};
 
 /// The header for naga.
 pub fn header_vulkan(i: &Inputs) -> String {
@@ -67,7 +74,8 @@ pub fn header_es(i: &Inputs) -> String {
 
 /// What follows the effect in GLSL: the fragment shader's `main`.
 pub const MAIN_CALLING: &str = "in vec2 vUv;\nout vec4 fragColor;\nvoid main() { fragColor = CALL(vUv); }\n";
-const MAIN_VULKAN: &str = "layout(location = 0) in vec2 vUv;\nlayout(location = 0) out vec4 fragColor;\nvoid main() { fragColor = CALL(vUv); }\n";
+const MAIN_VULKAN: &str =
+    "layout(location = 0) in vec2 vUv;\nlayout(location = 0) out vec4 fragColor;\nvoid main() { fragColor = CALL(vUv); }\n";
 
 /// The fragment `main` of a program that calls `call(uv)`, in GLSL ES.
 pub fn main_es(call: &str) -> String {
@@ -103,7 +111,7 @@ pub fn to_glsl_es(module: &Module, info: &ModuleInfo) -> Result<String, String> 
     let options = glsl_out::Options { version: glsl_out::Version::Embedded { version: 300, is_webgl: true }, ..Default::default() };
     let pipeline = glsl_out::PipelineOptions { shader_stage: ShaderStage::Fragment, entry_point: "main".into(), multiview: None };
     let mut out = String::new();
-    glsl_out::Writer::new(&mut out, module, info, &options, &pipeline, naga::proc::BoundsCheckPolicies::default(), )
+    glsl_out::Writer::new(&mut out, module, info, &options, &pipeline, naga::proc::BoundsCheckPolicies::default())
         .map_err(|e| e.to_string())?
         .write()
         .map_err(|e| e.to_string())?;
@@ -136,7 +144,12 @@ pub fn items(wgsl: &str) -> Vec<String> {
 // Items that are only naga's glue around the GLSL `main`.
 fn is_glue(item: &str) -> bool {
     let first = item.lines().find(|l| !l.starts_with('@')).unwrap_or("");
-    item.starts_with("struct FragmentOutput") || first.starts_with("var<private> vUv") || first.starts_with("var<private> fragColor") || first.starts_with("fn main_1") || item.starts_with("@fragment") || first.starts_with("fn main(")
+    item.starts_with("struct FragmentOutput")
+        || first.starts_with("var<private> vUv")
+        || first.starts_with("var<private> fragColor")
+        || first.starts_with("fn main_1")
+        || item.starts_with("@fragment")
+        || first.starts_with("fn main(")
 }
 
 /// The WGSL of a GLSL program, as items without naga's glue.

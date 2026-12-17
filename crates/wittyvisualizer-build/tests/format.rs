@@ -82,7 +82,11 @@ fn descriptions_that_are_wrong_are_turned_away_with_a_reason() {
 
 #[test]
 fn a_description_with_a_proto_key_is_only_data() {
-    let r = parse_effect(&format!("/*wittyvisualizer {{\"format\":1,\"id\":\"a\",\"name\":\"A\",\"__proto__\":{{\"polluted\":true}}}} */{BODY}"), false).unwrap();
+    let r = parse_effect(
+        &format!("/*wittyvisualizer {{\"format\":1,\"id\":\"a\",\"name\":\"A\",\"__proto__\":{{\"polluted\":true}}}} */{BODY}"),
+        false,
+    )
+    .unwrap();
     assert_eq!(r.info.id, "a");
 }
 
@@ -156,14 +160,23 @@ fn loops_must_be_countable_and_short() {
 fn slowness_cant_be_hidden_by_nesting_loops_or_calling_functions() {
     let inner = "float a(float x) { float s = x; for (int i = 0; i < 64; i++) { s += sin(s); } return s; }";
     let mid = "float b(float x) { float s = x; for (int i = 0; i < 64; i++) { s += a(s); } return s; }";
-    refused(&format!("{inner}\n{mid}\nvec4 effect(vec2 uv) {{ float s = 0.0; for (int i = 0; i < 64; i++) {{ s += b(s); }} return vec4(s); }}"), "too long");
-    refused("vec4 effect(vec2 uv) { float s = 0.0; for (int i = 0; i < 64; i++) { for (int j = 0; j < 64; j++) { for (int k = 0; k < 64; k++) { s += 1.0; } } } return vec4(s); }", "too long");
+    refused(
+        &format!("{inner}\n{mid}\nvec4 effect(vec2 uv) {{ float s = 0.0; for (int i = 0; i < 64; i++) {{ s += b(s); }} return vec4(s); }}"),
+        "too long",
+    );
+    refused(
+        "vec4 effect(vec2 uv) { float s = 0.0; for (int i = 0; i < 64; i++) { for (int j = 0; j < 64; j++) { for (int k = 0; k < 64; k++) { s += 1.0; } } } return vec4(s); }",
+        "too long",
+    );
 }
 
 #[test]
 fn hostile_input_is_only_ever_turned_away_quickly() {
     let began = std::time::Instant::now();
-    let mut nasty: Vec<String> = ["", " ", "{", "}", "(", ")", ";", "/*", "*/", "for", "for (", "vec4", "vec4 effect", "vec4 effect(", "vec4 effect() {"].map(String::from).to_vec();
+    let mut nasty: Vec<String> =
+        ["", " ", "{", "}", "(", ")", ";", "/*", "*/", "for", "for (", "vec4", "vec4 effect", "vec4 effect(", "vec4 effect() {"]
+            .map(String::from)
+            .to_vec();
     nasty.push("}".repeat(5000));
     nasty.push("{".repeat(5000));
     nasty.push("(".repeat(5000));
@@ -180,7 +193,10 @@ fn hostile_input_is_only_ever_turned_away_quickly() {
         seed = seed * 48271 % 2147483647;
         seed % n
     };
-    let words = ["vec4", "effect", "(", ")", "{", "}", "for", "int", "i", "=", "0", ";", "<", "8", "++", "float", ",", "return", "#", "[", "\"", "\n"];
+    let words = [
+        "vec4", "effect", "(", ")", "{", "}", "for", "int", "i", "=", "0", ";", "<", "8", "++", "float", ",", "return", "#", "[", "\"",
+        "\n",
+    ];
     for _ in 0..2000 {
         let mut src = String::new();
         for _ in 0..rnd(60) {

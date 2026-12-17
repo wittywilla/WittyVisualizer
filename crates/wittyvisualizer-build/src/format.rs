@@ -81,7 +81,10 @@ fn printable(s: &str, max: usize) -> bool {
 
 fn id_ok(s: &str) -> bool {
     let b = s.as_bytes();
-    !b.is_empty() && b.len() <= 40 && (b[0].is_ascii_lowercase() || b[0].is_ascii_digit()) && b.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'-')
+    !b.is_empty()
+        && b.len() <= 40
+        && (b[0].is_ascii_lowercase() || b[0].is_ascii_digit())
+        && b.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'-')
 }
 
 fn fail<T>(s: impl Into<String>) -> Result<T, String> {
@@ -134,7 +137,9 @@ pub fn parse_effect(text: &str, builtin: bool) -> Result<EffectFile, String> {
     let license = opt("license")?;
     let tags = match meta.get("tags") {
         None => vec![],
-        Some(Value::Array(a)) if a.len() <= 8 && a.iter().all(|t| t.as_str().is_some_and(|s| printable(s, 24))) => a.iter().filter_map(|t| t.as_str().map(String::from)).collect(),
+        Some(Value::Array(a)) if a.len() <= 8 && a.iter().all(|t| t.as_str().is_some_and(|s| printable(s, 24))) => {
+            a.iter().filter_map(|t| t.as_str().map(String::from)).collect()
+        }
         _ => return fail("Its \"tags\" should be a short list of words."),
     };
     let cost = match meta.get("cost") {
@@ -166,7 +171,8 @@ pub fn parse_effect(text: &str, builtin: bool) -> Result<EffectFile, String> {
 }
 
 fn parse_params(v: Option<&Value>) -> Result<Vec<Param>, String> {
-    let bad = || Err("Its \"params\" should be up to 4 settings, each with id, name, min, max and a default inside that range.".to_string());
+    let bad =
+        || Err("Its \"params\" should be up to 4 settings, each with id, name, min, max and a default inside that range.".to_string());
     let Some(v) = v else { return Ok(vec![]) };
     let Some(list) = v.as_array() else { return bad() };
     if list.len() > 4 {
@@ -194,9 +200,55 @@ fn parse_params(v: Option<&Value>) -> Result<Vec<Param>, String> {
 // What a shader someone adds may not contain: directives, the names the host declares,
 // texture reads except through the helpers, arrays and structs.
 const FORBIDDEN_WORDS: &[&str] = &[
-    "while", "do", "switch", "case", "goto", "struct", "uniform", "in", "out", "inout", "layout", "precision", "invariant", "centroid", "smooth", "flat", "attribute", "varying", "buffer", "shared",
-    "coherent", "volatile", "restrict", "readonly", "writeonly", "sampler2D", "sampler3D", "samplerCube", "sampler", "texture", "texture2D", "textureLod", "textureOffset", "textureGrad", "texelFetch",
-    "textureSize", "iAudio", "iPrev", "iSamp", "iA", "iB", "iGuard", "Frame", "main", "fragColor", "vUv", "asm", "class", "template",
+    "while",
+    "do",
+    "switch",
+    "case",
+    "goto",
+    "struct",
+    "uniform",
+    "in",
+    "out",
+    "inout",
+    "layout",
+    "precision",
+    "invariant",
+    "centroid",
+    "smooth",
+    "flat",
+    "attribute",
+    "varying",
+    "buffer",
+    "shared",
+    "coherent",
+    "volatile",
+    "restrict",
+    "readonly",
+    "writeonly",
+    "sampler2D",
+    "sampler3D",
+    "samplerCube",
+    "sampler",
+    "texture",
+    "texture2D",
+    "textureLod",
+    "textureOffset",
+    "textureGrad",
+    "texelFetch",
+    "textureSize",
+    "iAudio",
+    "iPrev",
+    "iSamp",
+    "iA",
+    "iB",
+    "iGuard",
+    "Frame",
+    "main",
+    "fragColor",
+    "vUv",
+    "asm",
+    "class",
+    "template",
 ];
 
 fn forbidden(w: &str) -> bool {
@@ -320,7 +372,7 @@ fn as_number(t: Option<&str>) -> Option<f64> {
     if !t.chars().next().is_some_and(|c| c.is_ascii_digit() || c == '.') {
         return None;
     }
-    let end = t.find(|c: char| matches!(c, 'u' | 'U' | 'f' | 'F')).unwrap_or(t.len());
+    let end = t.find(['u', 'U', 'f', 'F']).unwrap_or(t.len());
     t[..end].parse().ok()
 }
 
@@ -511,7 +563,9 @@ fn check_shader(source: &str) -> Result<(), String> {
                 }
             }
             if cost > MAX_COST {
-                return Err(format!("This shader could take too long to draw (over {MAX_COST} steps for one pixel). Use fewer or shorter loops."));
+                return Err(format!(
+                    "This shader could take too long to draw (over {MAX_COST} steps for one pixel). Use fewer or shorter loops."
+                ));
             }
             k += 1;
         }

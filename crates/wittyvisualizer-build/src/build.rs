@@ -22,7 +22,12 @@ fn read(path: &Path) -> Result<String, String> {
 }
 
 fn files_in(dir: &Path, ext: &str) -> Result<Vec<std::path::PathBuf>, String> {
-    let mut v: Vec<_> = std::fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))?.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == ext)).collect();
+    let mut v: Vec<_> = std::fs::read_dir(dir)
+        .map_err(|e| format!("{}: {e}", dir.display()))?
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == ext))
+        .collect();
     v.sort();
     Ok(v)
 }
@@ -37,7 +42,7 @@ pub fn load_effects(root: &Path) -> Result<Vec<EffectFile>, String> {
         }
         out.push(e);
     }
-    out.sort_by(|a, b| a.info.name.to_lowercase().cmp(&b.info.name.to_lowercase()));
+    out.sort_by_key(|a| a.info.name.to_lowercase());
     let mut ids: Vec<_> = out.iter().map(|e| e.info.id.clone()).collect();
     ids.sort();
     if ids.windows(2).any(|w| w[0] == w[1]) {
@@ -53,12 +58,20 @@ pub fn load_transitions(root: &Path) -> Result<Vec<Transition>, String> {
         let text = read(&root.join(format!("src/transitions/{id}.glsl")))?;
         let open = "/*wittytransition";
         let end = text.find("*/").ok_or("a transition's description is never closed")?;
-        let meta: Value = serde_json::from_str(text.strip_prefix(open).ok_or("a transition starts with /*wittytransition")?.get(..end - open.len()).unwrap_or("")).map_err(|e| e.to_string())?;
+        let meta: Value = serde_json::from_str(
+            text.strip_prefix(open).ok_or("a transition starts with /*wittytransition")?.get(..end - open.len()).unwrap_or(""),
+        )
+        .map_err(|e| e.to_string())?;
         let field = |k: &str| meta.get(k).and_then(Value::as_str).map(String::from).ok_or(format!("transition {id} has no {k}"));
         if field("id")? != id {
             return Err(format!("transition {id} says it is another"));
         }
-        out.push(Transition { id: id.into(), name: field("name")?, description: field("description")?, source: text[end + 2..].to_string() });
+        out.push(Transition {
+            id: id.into(),
+            name: field("name")?,
+            description: field("description")?,
+            source: text[end + 2..].to_string(),
+        });
     }
     Ok(out)
 }
@@ -72,7 +85,8 @@ pub fn lib_source(root: &Path) -> Result<String, String> {
 pub fn effect_items(root: &Path, e: &EffectFile) -> Result<(Vec<String>, Vec<String>), String> {
     let lib = lib_source(root)?;
     let lib_items = shader::library_items(&EFFECT, &lib)?;
-    let full = shader::program_items(&shader::vulkan_program(&EFFECT, &[&lib, &e.source], "effect")).map_err(|er| format!("{}: {er}", e.info.id))?;
+    let full = shader::program_items(&shader::vulkan_program(&EFFECT, &[&lib, &e.source], "effect"))
+        .map_err(|er| format!("{}: {er}", e.info.id))?;
     Ok((shader::extra_items(&full, &lib_items), lib_items))
 }
 
@@ -109,7 +123,10 @@ pub fn build(root: &Path) -> Result<Vec<(String, String)>, String> {
         let (own, _) = effect_items(root, e)?;
         let id = &e.info.id;
         files.push((format!("effects/{id}.wgsl"), shader::join(&own)));
-        files.push((format!("effects/{id}.glsl"), format!("// {} ({id}), generated: edit src/effects/{id}.glsl\n{}\n", e.info.name, e.source.trim())));
+        files.push((
+            format!("effects/{id}.glsl"),
+            format!("// {} ({id}), generated: edit src/effects/{id}.glsl\n{}\n", e.info.name, e.source.trim()),
+        ));
         let mut info = serde_json::to_value(&e.info).map_err(|e| e.to_string())?;
         if let Some(o) = info.as_object_mut() {
             o.insert("wgsl".into(), json!(format!("effects/{id}.wgsl")));
@@ -142,7 +159,8 @@ pub fn build(root: &Path) -> Result<Vec<(String, String)>, String> {
     let mut tr = Vec::new();
     for t in load_transitions(root)? {
         let shade = "vec4 shade(vec2 uv) { vec3 a = WV_TEX_LOD(iA, WV_RT(uv)).rgb; vec3 b = WV_TEX_LOD(iB, WV_RT(uv)).rgb; float t = iMix.x; return vec4(t <= 0.0 ? a : blend(uv, a, b, t), 1.0); }";
-        let wgsl_items = shader::program_items(&shader::vulkan_program(&TRANSITION, &[&t.source, shade], "shade")).map_err(|e| format!("{}: {e}", t.id))?;
+        let wgsl_items = shader::program_items(&shader::vulkan_program(&TRANSITION, &[&t.source, shade], "shade"))
+            .map_err(|e| format!("{}: {e}", t.id))?;
         let wgsl = format!("{}\n{}", shader::join(&wgsl_items), shader::entry_wgsl("shade"));
         let glsl = es_program(&TRANSITION, &[&t.source, shade], "shade");
         tr.push(json!({ "id": t.id, "name": t.name, "description": t.description, "wgsl": wgsl, "glsl": glsl }));

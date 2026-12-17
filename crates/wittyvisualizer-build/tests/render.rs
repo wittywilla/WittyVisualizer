@@ -30,7 +30,9 @@ fn gpu() -> Option<Gpu> {
     let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
     let mut adapter = None;
     for fallback in [false, true] {
-        let got = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions { force_fallback_adapter: fallback, ..Default::default() }));
+        let got = pollster::block_on(
+            instance.request_adapter(&wgpu::RequestAdapterOptions { force_fallback_adapter: fallback, ..Default::default() }),
+        );
         if let Ok(a) = got {
             adapter = Some(a);
             break;
@@ -78,10 +80,22 @@ fn uniforms(time: f32, palette: usize) -> Vec<u8> {
         [a[0].as_f64().unwrap() as f32, a[1].as_f64().unwrap() as f32, a[2].as_f64().unwrap() as f32, 0.0]
     };
     let mut v: Vec<f32> = vec![
-        time, time * 1.2, 1.0 / 60.0, 7.0, // iTimes
-        0.7, 0.55, 0.4, 0.6, // iBands
-        1.0, 0.0, 0.37, 0.5, // iStyle
-        W as f32, H as f32, W as f32 / H as f32, 0.0, // iView
+        time,
+        time * 1.2,
+        1.0 / 60.0,
+        7.0, // iTimes
+        0.7,
+        0.55,
+        0.4,
+        0.6, // iBands
+        1.0,
+        0.0,
+        0.37,
+        0.5, // iStyle
+        W as f32,
+        H as f32,
+        W as f32 / H as f32,
+        0.0, // iView
     ];
     for k in ["a", "b", "c", "d"] {
         v.extend(vec3(k));
@@ -108,7 +122,10 @@ fn texture(g: &Gpu, w: u32, h: u32, format: wgpu::TextureFormat) -> wgpu::Textur
         sample_count: 1,
         dimension: wgpu::TextureDimension::D2,
         format,
-        usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_SRC | wgpu::TextureUsages::COPY_DST,
+        usage: wgpu::TextureUsages::RENDER_ATTACHMENT
+            | wgpu::TextureUsages::TEXTURE_BINDING
+            | wgpu::TextureUsages::COPY_SRC
+            | wgpu::TextureUsages::COPY_DST,
         view_formats: &[],
         texture_binding_view_dimension: None,
     })
@@ -119,7 +136,11 @@ fn entry(binding: u32, ty: wgpu::BindingType) -> wgpu::BindGroupLayoutEntry {
 }
 
 fn tex_ty() -> wgpu::BindingType {
-    wgpu::BindingType::Texture { sample_type: wgpu::TextureSampleType::Float { filterable: true }, view_dimension: wgpu::TextureViewDimension::D2, multisampled: false }
+    wgpu::BindingType::Texture {
+        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+        view_dimension: wgpu::TextureViewDimension::D2,
+        multisampled: false,
+    }
 }
 
 fn sampler_of(g: &Gpu, linear: bool) -> wgpu::Sampler {
@@ -139,27 +160,53 @@ impl<'a> Bench<'a> {
         let layout = g.device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: None,
             entries: &[
-                entry(0, wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: None }),
+                entry(
+                    0,
+                    wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: None },
+                ),
                 entry(1, tex_ty()),
                 entry(2, tex_ty()),
                 entry(3, wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering)),
             ],
         });
-        Bench { g, audio: tex.create_view(&Default::default()), sampler: sampler_of(g, true), layout, lib: dist("lib.wgsl"), entry: dist("entry.wgsl") }
+        Bench {
+            g,
+            audio: tex.create_view(&Default::default()),
+            sampler: sampler_of(g, true),
+            layout,
+            lib: dist("lib.wgsl"),
+            entry: dist("entry.wgsl"),
+        }
     }
 
     fn pipeline(&self, source: &str, layout: &wgpu::BindGroupLayout) -> wgpu::RenderPipeline {
-        let module = self.g.device.create_shader_module(wgpu::ShaderModuleDescriptor { label: None, source: wgpu::ShaderSource::Wgsl(source.into()) });
-        let pl = self.g.device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: None, bind_group_layouts: &[Some(layout)], immediate_size: 0 });
+        let module = self
+            .g
+            .device
+            .create_shader_module(wgpu::ShaderModuleDescriptor { label: None, source: wgpu::ShaderSource::Wgsl(source.into()) });
+        let pl = self.g.device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: None,
+            bind_group_layouts: &[Some(layout)],
+            immediate_size: 0,
+        });
         self.g.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: None,
             layout: Some(&pl),
-            vertex: wgpu::VertexState { module: &module, entry_point: Some("vs_main"), compilation_options: Default::default(), buffers: &[] },
+            vertex: wgpu::VertexState {
+                module: &module,
+                entry_point: Some("vs_main"),
+                compilation_options: Default::default(),
+                buffers: &[],
+            },
             fragment: Some(wgpu::FragmentState {
                 module: &module,
                 entry_point: Some("fs_main"),
                 compilation_options: Default::default(),
-                targets: &[Some(wgpu::ColorTargetState { format: wgpu::TextureFormat::Rgba8Unorm, blend: None, write_mask: wgpu::ColorWrites::ALL })],
+                targets: &[Some(wgpu::ColorTargetState {
+                    format: wgpu::TextureFormat::Rgba8Unorm,
+                    blend: None,
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
             }),
             primitive: Default::default(),
             depth_stencil: None,
@@ -177,11 +224,23 @@ impl<'a> Bench<'a> {
         let views: Vec<_> = targets.iter().map(|t| t.create_view(&Default::default())).collect();
         let mut enc = self.g.device.create_command_encoder(&Default::default());
         for t in &views {
-            drop(enc.begin_render_pass(&wgpu::RenderPassDescriptor { color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: t, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store } })], ..Default::default() }));
+            drop(enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: t,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store },
+                })],
+                ..Default::default()
+            }));
         }
         self.g.queue.submit([enc.finish()]);
         for n in 0..frames {
-            let buf = self.g.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: None, contents: &uniforms(2.0 + n as f32 / 60.0, palette), usage: wgpu::BufferUsages::UNIFORM });
+            let buf = self.g.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: None,
+                contents: &uniforms(2.0 + n as f32 / 60.0, palette),
+                usage: wgpu::BufferUsages::UNIFORM,
+            });
             let bind = self.g.device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: None,
                 layout: &self.layout,
@@ -195,7 +254,12 @@ impl<'a> Bench<'a> {
             let mut enc = self.g.device.create_command_encoder(&Default::default());
             {
                 let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
-                    color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: &views[(n + 1) % 2], depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store } })],
+                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                        view: &views[(n + 1) % 2],
+                        depth_slice: None,
+                        resolve_target: None,
+                        ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store },
+                    })],
                     ..Default::default()
                 });
                 pass.set_pipeline(&pipeline);
@@ -211,9 +275,21 @@ impl<'a> Bench<'a> {
 // The picture as rgba bytes, rows top to bottom.
 fn read(g: &Gpu, t: &wgpu::Texture, w: u32, h: u32) -> Vec<u8> {
     let row = (w * 4).next_multiple_of(256);
-    let buf = g.device.create_buffer(&wgpu::BufferDescriptor { label: None, size: u64::from(row * h), usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ, mapped_at_creation: false });
+    let buf = g.device.create_buffer(&wgpu::BufferDescriptor {
+        label: None,
+        size: u64::from(row * h),
+        usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+        mapped_at_creation: false,
+    });
     let mut enc = g.device.create_command_encoder(&Default::default());
-    enc.copy_texture_to_buffer(t.as_image_copy(), wgpu::TexelCopyBufferInfo { buffer: &buf, layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: Some(h) } }, wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 });
+    enc.copy_texture_to_buffer(
+        t.as_image_copy(),
+        wgpu::TexelCopyBufferInfo {
+            buffer: &buf,
+            layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: Some(h) },
+        },
+        wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
+    );
     g.queue.submit([enc.finish()]);
     let slice = buf.slice(..);
     slice.map_async(wgpu::MapMode::Read, |r| r.expect("map"));
@@ -304,13 +380,23 @@ fn transitions_blend_between_two_effects() {
     let b = bench.effect("molten", 40, 1);
     let upload = |px: &[u8]| {
         let t = texture(&g, W, H, wgpu::TextureFormat::Rgba8Unorm);
-        g.queue.write_texture(t.as_image_copy(), px, wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(W * 4), rows_per_image: Some(H) }, wgpu::Extent3d { width: W, height: H, depth_or_array_layers: 1 });
+        g.queue.write_texture(
+            t.as_image_copy(),
+            px,
+            wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(W * 4), rows_per_image: Some(H) },
+            wgpu::Extent3d { width: W, height: H, depth_or_array_layers: 1 },
+        );
         t
     };
     let (ta, tb) = (upload(&a), upload(&b));
     let layout = g.device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
         label: None,
-        entries: &[entry(0, wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: None }), entry(1, tex_ty()), entry(2, tex_ty()), entry(3, wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering))],
+        entries: &[
+            entry(0, wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: None }),
+            entry(1, tex_ty()),
+            entry(2, tex_ty()),
+            entry(3, wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering)),
+        ],
     });
     let list: serde_json::Value = serde_json::from_str(&dist("transitions.json")).unwrap();
     let sampler = sampler_of(&g, true);
@@ -318,7 +404,11 @@ fn transitions_blend_between_two_effects() {
     for t in list["transitions"].as_array().unwrap() {
         let pipeline = bench.pipeline(t["wgsl"].as_str().unwrap(), &layout);
         let run = |progress: f32| {
-            let buf = g.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: None, contents: &f32s(&[progress, 0.0, 0.0, 0.0, W as f32, H as f32, W as f32 / H as f32, 0.0]), usage: wgpu::BufferUsages::UNIFORM });
+            let buf = g.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: None,
+                contents: &f32s(&[progress, 0.0, 0.0, 0.0, W as f32, H as f32, W as f32 / H as f32, 0.0]),
+                usage: wgpu::BufferUsages::UNIFORM,
+            });
             let (va, vb) = (ta.create_view(&Default::default()), tb.create_view(&Default::default()));
             let bind = g.device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: None,
@@ -335,7 +425,12 @@ fn transitions_blend_between_two_effects() {
             let mut enc = g.device.create_command_encoder(&Default::default());
             {
                 let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
-                    color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: &view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store } })],
+                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                        view: &view,
+                        depth_slice: None,
+                        resolve_target: None,
+                        ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store },
+                    })],
                     ..Default::default()
                 });
                 pass.set_pipeline(&pipeline);
@@ -392,8 +487,17 @@ fn a_strobe_cannot_get_through_the_flash_guard() {
             // Black and white, a frame each: the worst a picture could do.
             let level = if frame % 2 == 0 { 255u8 } else { 0 };
             let px: Vec<u8> = (0..64 * 36).flat_map(|_| [level, level, level, 255]).collect();
-            g.queue.write_texture(picture.as_image_copy(), &px, wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(256), rows_per_image: Some(36) }, wgpu::Extent3d { width: 64, height: 36, depth_or_array_layers: 1 });
-            let buf = g.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: None, contents: &f32s(&[1.0 / 60.0, dead, rise, 0.0, 64.0, 36.0, 64.0 / 36.0, 0.0]), usage: wgpu::BufferUsages::UNIFORM });
+            g.queue.write_texture(
+                picture.as_image_copy(),
+                &px,
+                wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(256), rows_per_image: Some(36) },
+                wgpu::Extent3d { width: 64, height: 36, depth_or_array_layers: 1 },
+            );
+            let buf = g.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: None,
+                contents: &f32s(&[1.0 / 60.0, dead, rise, 0.0, 64.0, 36.0, 64.0 / 36.0, 0.0]),
+                usage: wgpu::BufferUsages::UNIFORM,
+            });
             let bind = |state: &wgpu::TextureView| {
                 g.device.create_bind_group(&wgpu::BindGroupDescriptor {
                     label: None,
@@ -412,7 +516,12 @@ fn a_strobe_cannot_get_through_the_flash_guard() {
                 let mut enc = g.device.create_command_encoder(&Default::default());
                 {
                     let mut p = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
-                        color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: to, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store } })],
+                        color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                            view: to,
+                            depth_slice: None,
+                            resolve_target: None,
+                            ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store },
+                        })],
                         ..Default::default()
                     });
                     p.set_pipeline(pipe);

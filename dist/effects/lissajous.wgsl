@@ -61,7 +61,7 @@ fn effect(uv_4: vec2<f32>) -> vec4<f32> {
             let _e84 = b_2;
             let _e85 = a_5;
             len = length((_e84 - _e85));
-            w = 0.014f;
+            w = 0.02f;
             let _e91 = p_10;
             let _e92 = a_5;
             let _e93 = b_2;
@@ -69,7 +69,7 @@ fn effect(uv_4: vec2<f32>) -> vec4<f32> {
             let _e95 = w;
             r = (_e94 / _e95);
             let _e100 = len;
-            bright = ((0.5f / (1f + (_e100 * 6f))) + 0.06f);
+            bright = ((1.3f / (1f + (_e100 * 6f))) + 0.12f);
             let _e110 = r;
             let _e111 = r;
             g = max(0f, (1f - (_e110 * _e111)));

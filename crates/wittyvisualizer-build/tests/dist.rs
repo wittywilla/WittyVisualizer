@@ -21,7 +21,9 @@ fn checked_in_dist_is_what_the_build_makes() {
 
 fn validate_wgsl(src: &str) -> Result<(), String> {
     let m = naga::front::wgsl::parse_str(src).map_err(|e| e.emit_to_string(src))?;
-    naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::all()).validate(&m).map_err(|e| format!("{e:?}"))?;
+    naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::all())
+        .validate(&m)
+        .map_err(|e| format!("{e:?}"))?;
     Ok(())
 }
 

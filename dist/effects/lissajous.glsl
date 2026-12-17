@@ -14,10 +14,10 @@ vec4 effect(vec2 uv) {
     float f = float(i + 1) / 96.0;
     vec2 b = knot(f);
     float len = length(b - a);
-    float w = 0.014;
+    float w = 0.02;
     float r = segment(p, a, b) / w;
     // A real beam spends less time on a long stroke, so it's dimmer there.
-    float bright = 0.5 / (1.0 + len * 6.0) + 0.06;
+    float bright = 1.3 / (1.0 + len * 6.0) + 0.12;
     float g = max(0.0, 1.0 - r * r);
     c += palette(f * 0.8 + flow * 0.04) * bright * g * g;
     a = b;
