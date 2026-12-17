@@ -1,0 +1,234 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "effect": {
+      "title": "Effect",
+      "type": "string",
+      "default": "skyline",
+      "oneOf": [
+        {
+          "const": "skyline",
+          "title": "Skyline"
+        },
+        {
+          "const": "phosphor",
+          "title": "Phosphor Trace"
+        },
+        {
+          "const": "lissajous",
+          "title": "Lantern Knots"
+        },
+        {
+          "const": "molten",
+          "title": "Molten Glass"
+        },
+        {
+          "const": "wormhole",
+          "title": "Wormhole"
+        },
+        {
+          "const": "warpstars",
+          "title": "Warp Field"
+        },
+        {
+          "const": "inkdrift",
+          "title": "Ink Drift"
+        },
+        {
+          "const": "prism",
+          "title": "Prism Wheel"
+        },
+        {
+          "const": "embers",
+          "title": "Ember Fountain"
+        },
+        {
+          "const": "sundial",
+          "title": "Sun Dial"
+        },
+        {
+          "const": "lavalamp",
+          "title": "Lava Lamp"
+        },
+        {
+          "const": "hearth",
+          "title": "Hearth"
+        },
+        {
+          "const": "horizon",
+          "title": "Horizon Run"
+        },
+        {
+          "const": "cascade",
+          "title": "Cascade"
+        },
+        {
+          "const": "juliabloom",
+          "title": "Fractal Bloom"
+        },
+        {
+          "const": "aurora",
+          "title": "Northern Veil"
+        },
+        {
+          "const": "ripple",
+          "title": "Ripple Tank"
+        },
+        {
+          "const": "rings",
+          "title": "Aurora Rings"
+        }
+      ],
+      "x-witty-scope": "person"
+    },
+    "random": {
+      "title": "Pick effects at random",
+      "description": "Off: the effect above stays until you change it.",
+      "type": "boolean",
+      "default": true,
+      "x-witty-scope": "person"
+    },
+    "cycleSec": {
+      "title": "Auto-change",
+      "type": "string",
+      "default": "0",
+      "oneOf": [
+        {
+          "const": "0",
+          "title": "Off"
+        },
+        {
+          "const": "10",
+          "title": "Every 10 s"
+        },
+        {
+          "const": "15",
+          "title": "Every 15 s"
+        },
+        {
+          "const": "30",
+          "title": "Every 30 s"
+        },
+        {
+          "const": "60",
+          "title": "Every minute"
+        },
+        {
+          "const": "120",
+          "title": "Every 2 minutes"
+        },
+        {
+          "const": "300",
+          "title": "Every 5 minutes"
+        }
+      ],
+      "x-witty-scope": "person"
+    },
+    "favouritesOnly": {
+      "title": "Only my favourites",
+      "description": "Favourites are chosen with the heart in the visualizer.",
+      "type": "boolean",
+      "default": false,
+      "x-witty-scope": "person"
+    },
+    "calm": {
+      "title": "Calm mode",
+      "type": "string",
+      "default": "system",
+      "oneOf": [
+        {
+          "const": "system",
+          "title": "As the device says"
+        },
+        {
+          "const": "on",
+          "title": "On"
+        },
+        {
+          "const": "off",
+          "title": "Off"
+        }
+      ],
+      "x-witty-scope": "person"
+    },
+    "intensityPct": {
+      "title": "Intensity (%)",
+      "type": "integer",
+      "minimum": 30,
+      "maximum": 150,
+      "default": 100,
+      "x-witty-scope": "person",
+      "description": "How strongly the effects react to the music, as a percentage."
+    },
+    "speedPct": {
+      "title": "Speed (%)",
+      "description": "How fast the effects move.",
+      "type": "integer",
+      "minimum": 50,
+      "maximum": 200,
+      "default": 100,
+      "x-witty-scope": "person"
+    },
+    "colour": {
+      "title": "Colour",
+      "type": "string",
+      "default": "effect",
+      "oneOf": [
+        {
+          "const": "effect",
+          "title": "The effect's own colours"
+        },
+        {
+          "const": "theme",
+          "title": "The theme's accent"
+        }
+      ],
+      "x-witty-scope": "person"
+    },
+    "sensitivityPct": {
+      "title": "Sensitivity to the music (%)",
+      "type": "integer",
+      "minimum": 25,
+      "maximum": 200,
+      "default": 100,
+      "x-witty-scope": "person"
+    },
+    "scale": {
+      "title": "Quality",
+      "description": "Lower draws fewer pixels, for a slow graphics card.",
+      "type": "string",
+      "default": "0",
+      "oneOf": [
+        {
+          "const": "0",
+          "title": "Adapts by itself"
+        },
+        {
+          "const": "1",
+          "title": "Full"
+        },
+        {
+          "const": "0.75",
+          "title": "Three quarters"
+        },
+        {
+          "const": "0.5",
+          "title": "Half"
+        },
+        {
+          "const": "0.33",
+          "title": "A third"
+        }
+      ],
+      "x-witty-scope": "person"
+    },
+    "stats": {
+      "title": "Show the frame rate",
+      "type": "boolean",
+      "default": false,
+      "x-witty-scope": "person"
+    }
+  }
+}

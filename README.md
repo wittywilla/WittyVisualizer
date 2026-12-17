@@ -1,8 +1,8 @@
 # WittyVisualizer
 
-Light shows that follow your music, full screen: bars, scopes, plasma, tunnels, starfields, feedback and fire. It appears in WittyMediaServer's audio player and in WittyMediaPlayer, and you need it only if you want the pictures.
+Light shows that follow your music, full screen: bars, scopes, plasma, tunnels, starfields, feedback and fire. It appears in the audio player of every app, and you need it only if you want the pictures.
 
-It's a module of [WittyMediaServer](https://github.com/wittywilla/WittyMediaServer) ([wittymediaserver.com](https://wittymediaserver.com)), on module API 6, with a desktop half (`qt/`) built into [WittyMediaPlayer](https://github.com/wittywilla/WittyMediaPlayer).
+It's a module of [WittyMediaServer](https://github.com/wittywilla/WittyMediaServer) ([wittymediaserver.com](https://wittymediaserver.com)), on module API 7. It ships data only (shaders, colours, transitions, the flash guard); the apps run it in their own visualizer slot.
 
 <!-- pictures -->
 
@@ -22,7 +22,7 @@ It's a module of [WittyMediaServer](https://github.com/wittywilla/WittyMediaServ
 
 ## What it does
 
-It runs entirely on your device, with no work for the server. Nothing loads until you open it, and it's off until someone turns it on.
+It runs entirely on your device, with no work for the server, and no module code runs in an app. Nothing loads until you open it, and it's off until someone turns it on.
 
 | Effect | What it is | Motion |
 |---|---|---|
@@ -64,7 +64,7 @@ Flashing can harm people with photosensitive epilepsy, so:
   For each of 40 tiles of the screen it remembers how dark that tile has lately been, allows only a small step above that,
   and lets the memory itself climb slowly. So any swing within a third of a second is under 0.1 of relative
   luminance, which is the size below which WCAG 2.3.1 doesn't count it as a flash at all. Saturated red counts for more, as
-  the guideline says. A full-screen black and white strobe comes out at a slow, dim glow: see [the tests](tests/safety.test.mjs).
+  the guideline says. A full-screen black and white strobe comes out at a slow, dim glow: see the strobe test in `crates/wittyvisualizer-build/tests/render.rs`.
 - **Beats can't come faster** than about four a second, or two in calm mode.
 
 No limiter makes moving light safe for everyone, and the notice says so. It hasn't been assessed by a clinician or with a
@@ -73,92 +73,37 @@ professional flash analyser.
 The canvas is hidden from screen readers, every control is named, and everything works from a keyboard, a remote or a
 game controller.
 
-Where it's shown in the audio player, and how settings are saved per person, stay with the server.
-
-How to use it is in **Help** inside WittyMediaServer: see Music, audiobooks and podcasts.
-
 ## How to get it
 
-An admin adds it from the module store inside WittyMediaServer: **Settings → Module store**, then **Browse**, then **Install** beside WittyVisualizer. The range this version fits is in `module.json`: WittyMediaServer 0.9.0-alpha through 0.9.x, module API 6. The server takes modules made for its own series only: this version is for 0.9 servers, and servers 0.8.x keep the 0.4.x line. How modules work on the server is in its [docs/MODULES.md](https://github.com/wittywilla/WittyMediaServer/blob/v0.9.0-alpha/docs/MODULES.md).
-
-WittyMediaPlayer builds it in, so there's nothing to add there.
+An admin adds it from the module store inside WittyMediaServer: **Settings → Module store**, then **Browse**, then **Install** beside WittyVisualizer. It is for servers 0.10.0-alpha and newer, module API 7.
 
 ## What it needs
 
-- A device with WebGL 2 for the full effects. A plain canvas stands in without it.
-- React 18 or newer, which the app provides.
-- For the desktop half: Qt 6.7 or later, including its GuiPrivate and ShaderTools parts.
-
-## Platforms
-
-It's one browser bundle for every system the server runs on, and it runs on whichever device opens the server. It has been run in a Chromium browser through the real audio player, on a test server on Linux, with its gallery and flash checks. Safari, real phones and real TVs have not been tried.
-
-In a browser, it listens to a copy of the sound where it can. Firefox's copy mutes the player and Safari has none, so there the player goes through an audio context, for a stream on the page's own address only. A stream from another address gets a gentle pattern, and it says so.
-
-The desktop half (`qt/`) runs inside WittyMediaPlayer, which has a Windows package. Its Linux AppImage is written but hasn't been built or run yet.
+An app with a graphics API that runs WGSL (the Rust client, WebGPU) or GLSL ES 3.0 (WebGL 2). The listening, the effect cycle, the frame budget and the flash guard's sums are in `witty-visualizer-core`, a crate of [WittyModule](https://github.com/wittywilla/WittyModule).
 
 ## Building and testing
 
-You need Node.js 22, as CI uses, and Go for the manifest check. In a worktree, first run WittyMediaServer's `scripts/dev-modules.mjs` (or the copy its `--root` option keeps in the folder above the repositories). It writes only links that git ignores, so the checkout builds against the repositories beside it.
+You need Rust 1.95. Build output goes to `CARGO_TARGET_DIR` if you set it.
 
 ```bash
-npm ci
+cargo run -p wittyvisualizer-build        # writes dist/ from src/
+cargo run -p wittyvisualizer-build -- --check   # fails if dist/ would change
+cargo test                                 # file rules, shader validation, and drawing
 ```
 
-```bash
-npm run build:bundle
-```
-
-That builds with WittyModule's one web builder (`kit/web/build-bundle.mjs`, from a WittyModule checkout beside this one, or `WITTYMODULE=<checkout>`), and makes one script and one stylesheet, as a server installs them. To check the manifest:
-
-```bash
-go run github.com/wittywilla/wittymodule/cmd/wittymodule@v0.6.0 check .
-```
-
-```bash
-npm test
-```
-
-| Command | What it does |
-|---|---|
-| `npm test` | Analysis, flash guard, file checks, effect order |
-| `node tests/gallery-run.mjs sheet out.png` | A picture of every effect, with a Vite dev server |
-| `node tests/gallery-run.mjs flash` | A strobe through the real guard |
-| `node tests/player-check.mjs out` | Through a real player, on a test server |
-
-`wvtests`, built with `-DWITTYVISUALIZER_TESTS=ON`, does the same for Qt, with no window.
-
-An effect is one text file: a JSON description in a comment at the top, then GLSL. Both hosts read those same files, and `qt/CMakeLists.txt` bakes them for Direct3D, Metal, Vulkan and OpenGL at build time.
+The drawing tests (`crates/wittyvisualizer-build/tests/render.rs`) need a graphics adapter, and a software one such as lavapipe is enough. Without one they say they skipped; set `WITTY_REQUIRE_GPU=1` to make that a failure (CI does), and `WITTY_SHOTS=<folder>` to keep a PNG of every effect.
 
 ```
-effects/*.glsl, palettes.json    the effects: the one source of truth
-shaders/                         what every effect shares, and the guard and present passes
-analysis.ts   qt/wvanalysis.cpp  listening: FFT, bands, beats (a shared test file holds them to the same numbers)
-engine.ts     qt/wvengine.cpp    what comes next, colours, frame budget
-safety.ts                        the flash guard's sums, and how to count flashes
-gl.ts         qt/wvrenderer.cpp  drawing, on WebGL 2 and on QRhi
-canvas2d.ts                      a plain canvas, where there's no WebGL 2
-tap.ts        qt/wvtap.h         getting at the sound
-session.ts, Stage.tsx            the web app's loop and interface
-qt/wvwidget.cpp                  the desktop's
-format.ts                        reads effect files; refuses unsafe ones someone adds
+src/effects/*.glsl, src/palettes.json   the effects: the one source of truth
+src/lib.glsl                            what every effect shares
+src/transitions/*.glsl, src/guard.glsl  the four transitions, the flash guard
+crates/wittyvisualizer-build            the build, the effect file rules, the tests
+dist/                                   what the build makes: WGSL and GLSL ES per effect, lib, entry, JSON lists
+settings.json, witty.json               the manifest and each person's settings
+docs/RUST-PORT.md                       where every feature of the old version lives now
 ```
 
-To use it in another app, see [Embedding](wiki/Embedding.md) and the rest of [wiki/](wiki/Home.md).
-
-## Module API 6
-
-WittyVisualizer 0.5.0 is built for module API 6 and carries `integration.json`. It asks for web host API 5 and SDUI catalogue revision 8, and claims no routes, Settings sections or other hooks: WittyModule 0.6.0 has no hook for the audio player's visualizer place, so the server draws the bundle's `VisualizerStage` and `currentSession` there. Its `register(host)` export returns nothing yet. It has no service and keeps no data: each person's choices are its settings, saved by the server.
-
-## In every app: its server-driven UI
-
-It carries its own `sdui.json`: its theme scope, and **Settings, Visualizer** (each profile's own): the effect, from all 18; picking at random; auto-change; only favourites; calm mode with the flashing notice; intensity, speed, colour (the effect's own families or the theme's accent), sensitivity, quality and the frame rate. Every effect takes speed and colour. The effect row's choices are the list of effects every app shows, the same 18 as `effects/`: the server's catalogue no longer has a copy (`music.visualizer` lost its presets and controls at module API 5), so an app reads them from this page, `GET /api/sdui/modules/wittyvisualizer/settings`.
-
-**Stays in WittyVisualizer's own code:** the visualizer renderer itself, drawn over the music views of every look.
-
-The file is checked with `wittymodule check` and described in WittyMediaServer's [docs/SDUI-MODULES.md](https://github.com/wittywilla/WittyMediaServer/blob/v0.9.0-alpha/docs/SDUI-MODULES.md).
-
-**Working on a Mac?** Start with WittyMediaServer's [MAC-START-HERE.md](https://github.com/wittywilla/WittyMediaServer/blob/v0.9.0-alpha/MAC-START-HERE.md): what to install, what to clone, and every Mac task in order: this repository's is item 7.8 (wittywilla/WittyMediaPlayer#24).
+To draw it in an app, see [Drawing the effects in an app](wiki/Apps.md) and the rest of [wiki/](wiki/Home.md).
 
 ## Licence
 
@@ -167,27 +112,11 @@ GNU Affero General Public License v3.0 (or later): see [LICENSE](LICENSE) and [N
 WittyVisualizer is part of the WittyMediaServer project: [server repository](https://github.com/wittywilla/WittyMediaServer), [wittymediaserver.com](https://wittymediaserver.com).
 
 
-<!-- module-kit -->
 ## Releasing
 
-A version tag builds the bundle for the browser, signs the checksum list, and publishes a release that servers can install.
-
-Versions move in small steps as work lands. `go run github.com/wittywilla/wittymodule/cmd/wittymodule@v0.6.0 bump .` raises it
-everywhere it is written (add `-part minor` for a bigger step). A bump isn't a release: nothing is
-tagged or published until you tag it. CI fails when code changed since the last tag and the version
-didn't, because tags never move.
-
-To release:
-
-1. Check that `version` in `module.json` is the one to publish, with the bump committed.
-2. Tag that commit and push the tag: `git tag vX.Y.Z`, then `git push origin vX.Y.Z`. A tag with a
-   suffix, such as `v1.2.0-beta`, is published as a prerelease.
-3. Watch the *Actions* tab. The signing step uses the `WMS_SIGNING_KEY` secret of the `release` environment, and nothing is published without it.
-
-To take a version back, run the *withdraw* workflow from the *Actions* tab. It adds the version to a signed list on the release tagged `withdrawals`, which servers read.
+A version tag that matches `version` in `witty.json` makes a release (see WittyModule's `docs/RELEASING.md`). CI fails when code changed since the last tag and the version didn't.
 
 Licensed under AGPL-3.0-or-later: see [LICENSE](LICENSE) and [NOTICE](NOTICE).
-<!-- /module-kit -->
 
 ## Legal
 

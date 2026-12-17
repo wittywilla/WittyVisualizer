@@ -1,61 +1,27 @@
-# Embedding
+# Drawing the effects in an app
 
-## In WittyMediaServer's web app
+WittyVisualizer ships data; an app owns the drawing, the keys and the controls. Everything below is in `dist/`, listed by `dist/effects.json`.
 
-```tsx
-import { VisualizerView } from '../../audio/visualizer'   // from web/src/...
+## One effect
 
-const [viz, setViz] = useState<'off' | 'panel' | 'full'>('off')
+1. Make the shader text. For WebGPU and wgpu: `lib.wgsl`, then `effects/<id>.wgsl`, then `entry.wgsl` (a vertex shader making one triangle, and `fs_main`). For WebGL 2: `lib.glsl` (it starts with `#version 300 es`), then `effects/<id>.glsl`, then `entry.glsl`, with `vertex.glsl` as the vertex shader.
+2. Bind the inputs:
 
-{viz !== 'off' && (
-  <VisualizerView media={() => audioRef.current} place={viz} onPlace={(p) => setViz(p === 'full' ? 'full' : 'panel')} onClose={() => setViz('off')} />
-)}
-```
+| Binding | What |
+|---|---|
+| 0 | A uniform block of nine `vec4`, 144 bytes, std140: `iTimes` (time, flow, dt, beat count), `iBands` (bass, mid, treble, level), `iStyle` (intensity, calm, seed, beat), `iView` (width, height, aspect, 0), `iPalA` to `iPalD` (the colour family: a + b cos(2 pi (c t + d))), `iParams` (seconds since the last four beats, newest first). `witty-visualizer-core` packs it with `to_std140_bytes()`. |
+| 1 | `iAudio`, a 512 x 68 `r8unorm` texture: row 0 the spectrum, rows 1 and 2 the left and right waves, row 3 the falling peaks, rows 4 to 67 the spectrum's history, newest first. |
+| 2 | `iPrev`, the effect's own last picture (`rgba8unorm`, alpha kept), only for an effect with `"feedback": true`. Bind something (a black texture) otherwise. |
+| 3 | A linear, clamped sampler. |
 
-`web/src/audio/visualizer.tsx` loads this module's bundle once an admin has added WittyVisualizer from the store, and draws nothing
-without it. That's all a player needs, WittyCD's included. Put a parent of the size you want around it for `panel`. `V` and the button are the
-player's own: start it only from a press. Settings, the notice, the keys and full screen are taken care of, and it stays out of the
-main script until the first time someone opens it. Only one is on the page at a time: a second place takes over the canvas.
+In WebGL 2 the names are the bindings: the block `Frame`, and the samplers `iAudio` and `iPrev`.
 
-A player with its own controls can read `currentSession()` once one is showing: its `effects`, `settings`, `select(id)`, `next()`, `update(patch)` and `subscribe(fn)`. `BUILTIN_EFFECTS` lists the effects before anything has started. The full-screen player uses these to show effects behind its artwork, with the visualizer's own bar hidden.
+3. Draw with `uv.y = 0` at the bottom of the picture. In WGSL the library flips the read of `iPrev`, so render targets keep the graphics API's own orientation.
 
-`media` may return a different element each time it opens. If that element plays from another address, it follows a pattern, and
-the music is left alone.
+## Changing effects, and the flash guard
 
-## In another web app
+`dist/transitions.json` holds the four transitions (dissolve, fade, iris, sweep): a pass over two pictures. `dist/guard.json` holds the flash guard's two passes: every picture goes through `guard` then `present` on its way to the screen, whatever the effect is. Their notes say what to bind.
 
-Import `VisualizerStage` with `import()` so it costs nothing until opened, and give it a `VisualizerHost` with `loadSettings` and
-`saveSettings`. It needs React 18 or later and `react-dom`. It takes its colours from CSS variables (`--bg-2`, `--fg`, `--accent` and so
-on), with fallbacks for a page that has none.
+## Effects of your own
 
-## In Qt
-
-```cmake
-add_subdirectory(path/to/wittyvisualizer/qt wittyvisualizer)
-target_link_libraries(yourapp PRIVATE wittyvisualizer)
-```
-
-```cpp
-// The audio thread, where you hand samples to the device (16-bit stereo). Never blocks.
-tap.write(samples, frameCount);
-
-// The window. It starts and stops with being shown.
-tap.setRate(rate);
-tap.setDelayFrames(framesTheDeviceHolds);
-auto *viz = new wv::VisualizerWidget(&tap, &qsettings, parent);
-if (viz->confirmFirstUse())   // shows the notice the first time
-    viz->show();
-```
-
-Pass keys to `viz->handleKey(key)`, and connect `closeRequested` and `fullscreenRequested`. It needs Qt 6.7 or later with
-GuiPrivate, for QRhi, and ShaderTools at build time. WittyMediaPlayer is a complete example: `src/ui/mainwindow.cpp`, `setVisualizer`.
-
-## On other kinds of app
-
-The native client apps (Android, Apple and others) don't have it yet. Any of them can use the same files:
-
-- **Android:** GLES 3 takes the shaders nearly as they are, with the web version's first lines. The sound comes from
-  ExoPlayer through an `AudioProcessor`. `analysis.ts` needs porting, and `tests/fixtures/analysis-golden.json` checks the port.
-- **Apple:** Metal doesn't read GLSL, so the shaders go through Qt's `qsb` or SPIRV-Cross at build time. The sound comes from
-  `AVAudioEngine` tap or `MTAudioProcessingTap`.
-- **TVs:** TV browsers with WebGL 2 can run the web version. Older ones get the plain canvas, or nothing.
+An effect is one file: see [Writing effects](Writing-effects.md). The build crate's `format` module checks it: `wittyvisualizer_build::format::parse_effect`.
