@@ -1,0 +1,182 @@
+//! Reads `src/` and makes every file of `dist/`, as text in memory.
+
+use crate::format::{EffectFile, MAX_COST, parse_effect};
+use crate::shader::{self, EFFECT, GUARD, TRANSITION};
+use serde_json::{Value, json};
+use std::path::Path;
+
+/// One transition: its description and its GLSL (a `blend` function).
+pub struct Transition {
+    /// `dissolve`, `fade`, `iris` or `sweep`.
+    pub id: String,
+    /// What a person reads.
+    pub name: String,
+    /// What it looks like.
+    pub description: String,
+    /// The `blend` function.
+    pub source: String,
+}
+
+fn read(path: &Path) -> Result<String, String> {
+    std::fs::read_to_string(path).map(|s| s.replace("\r\n", "\n")).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+fn files_in(dir: &Path, ext: &str) -> Result<Vec<std::path::PathBuf>, String> {
+    let mut v: Vec<_> = std::fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))?.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == ext)).collect();
+    v.sort();
+    Ok(v)
+}
+
+/// Every built-in effect, sorted by name, each checked to be named after its file.
+pub fn load_effects(root: &Path) -> Result<Vec<EffectFile>, String> {
+    let mut out = Vec::new();
+    for f in files_in(&root.join("src/effects"), "glsl")? {
+        let e = parse_effect(&read(&f)?, true).map_err(|e| format!("{}: {e}", f.display()))?;
+        if f.file_stem().and_then(|s| s.to_str()) != Some(e.info.id.as_str()) {
+            return Err(format!("{}: the file should be named {}.glsl", f.display(), e.info.id));
+        }
+        out.push(e);
+    }
+    out.sort_by(|a, b| a.info.name.to_lowercase().cmp(&b.info.name.to_lowercase()));
+    let mut ids: Vec<_> = out.iter().map(|e| e.info.id.clone()).collect();
+    ids.sort();
+    if ids.windows(2).any(|w| w[0] == w[1]) {
+        return Err("two effects share an id".into());
+    }
+    Ok(out)
+}
+
+/// The transitions, in the order apps list them.
+pub fn load_transitions(root: &Path) -> Result<Vec<Transition>, String> {
+    let mut out = Vec::new();
+    for id in ["dissolve", "fade", "iris", "sweep"] {
+        let text = read(&root.join(format!("src/transitions/{id}.glsl")))?;
+        let open = "/*wittytransition";
+        let end = text.find("*/").ok_or("a transition's description is never closed")?;
+        let meta: Value = serde_json::from_str(text.strip_prefix(open).ok_or("a transition starts with /*wittytransition")?.get(..end - open.len()).unwrap_or("")).map_err(|e| e.to_string())?;
+        let field = |k: &str| meta.get(k).and_then(Value::as_str).map(String::from).ok_or(format!("transition {id} has no {k}"));
+        if field("id")? != id {
+            return Err(format!("transition {id} says it is another"));
+        }
+        out.push(Transition { id: id.into(), name: field("name")?, description: field("description")?, source: text[end + 2..].to_string() });
+    }
+    Ok(out)
+}
+
+/// The text of the library with its header, for naga.
+pub fn lib_source(root: &Path) -> Result<String, String> {
+    read(&root.join("src/lib.glsl"))
+}
+
+/// An effect as the full program naga reads: the full text for its WGSL.
+pub fn effect_items(root: &Path, e: &EffectFile) -> Result<(Vec<String>, Vec<String>), String> {
+    let lib = lib_source(root)?;
+    let lib_items = shader::library_items(&EFFECT, &lib)?;
+    let full = shader::program_items(&shader::vulkan_program(&EFFECT, &[&lib, &e.source], "effect")).map_err(|er| format!("{}: {er}", e.info.id))?;
+    Ok((shader::extra_items(&full, &lib_items), lib_items))
+}
+
+fn pretty(v: &Value) -> String {
+    let mut s = serde_json::to_string_pretty(v).unwrap_or_default();
+    s.push('\n');
+    s
+}
+
+fn es_program(i: &shader::Inputs, parts: &[&str], call: &str) -> String {
+    let mut s = shader::header_es(i);
+    for p in parts {
+        s += p;
+        s.push('\n');
+    }
+    s + &shader::main_es(call)
+}
+
+/// All the files of `dist/`, as (path, text), sorted by path.
+pub fn build(root: &Path) -> Result<Vec<(String, String)>, String> {
+    let lib = lib_source(root)?;
+    let effects = load_effects(root)?;
+    let mut files: Vec<(String, String)> = Vec::new();
+
+    let lib_items = shader::library_items(&EFFECT, &lib)?;
+    files.push(("lib.wgsl".into(), shader::join(&lib_items)));
+    files.push(("lib.glsl".into(), format!("{}{}\n", shader::header_es(&EFFECT), lib)));
+    files.push(("entry.wgsl".into(), shader::entry_wgsl("effect")));
+    files.push(("entry.glsl".into(), shader::main_es("effect")));
+    files.push(("vertex.glsl".into(), shader::VERTEX_ES.into()));
+
+    let mut list = Vec::new();
+    for e in &effects {
+        let (own, _) = effect_items(root, e)?;
+        let id = &e.info.id;
+        files.push((format!("effects/{id}.wgsl"), shader::join(&own)));
+        files.push((format!("effects/{id}.glsl"), format!("// {} ({id}), generated: edit src/effects/{id}.glsl\n{}\n", e.info.name, e.source.trim())));
+        let mut info = serde_json::to_value(&e.info).map_err(|e| e.to_string())?;
+        if let Some(o) = info.as_object_mut() {
+            o.insert("wgsl".into(), json!(format!("effects/{id}.wgsl")));
+            o.insert("glsl".into(), json!(format!("effects/{id}.glsl")));
+        }
+        list.push(info);
+    }
+    files.push((
+        "effects.json".into(),
+        pretty(&json!({
+            "format": 1,
+            "note": "Effects are data: an app puts lib, then the effect, then entry in front of its own pipeline. See docs/RUST-PORT.md.",
+            "maxCost": MAX_COST,
+            "inputs": {
+                "uniforms": { "binding": 0, "bytes": 144, "layout": "std140", "vec4": ["iTimes", "iBands", "iStyle", "iView", "iPalA", "iPalB", "iPalC", "iPalD", "iParams"] },
+                "iAudio": { "binding": 1, "width": 512, "height": 68, "format": "r8unorm", "filter": "linear", "rows": "0 spectrum, 1 left wave, 2 right wave, 3 peaks, 4..67 history newest first" },
+                "iPrev": { "binding": 2, "format": "rgba8unorm", "only": "effects with feedback" },
+                "iSamp": { "binding": 3, "filter": "linear", "address": "clamp" }
+            },
+            "lib": { "wgsl": "lib.wgsl", "glsl": "lib.glsl" },
+            "entry": { "wgsl": "entry.wgsl", "glsl": "entry.glsl", "vertex": "vertex.glsl" },
+            "effects": list,
+        })),
+    ));
+
+    let pal: Value = serde_json::from_str(&read(&root.join("src/palettes.json"))?).map_err(|e| e.to_string())?;
+    files.push(("palettes.json".into(), pretty(&pal)));
+
+    // Transitions: each a pass over two pictures.
+    let mut tr = Vec::new();
+    for t in load_transitions(root)? {
+        let shade = "vec4 shade(vec2 uv) { vec3 a = WV_TEX_LOD(iA, WV_RT(uv)).rgb; vec3 b = WV_TEX_LOD(iB, WV_RT(uv)).rgb; float t = iMix.x; return vec4(t <= 0.0 ? a : blend(uv, a, b, t), 1.0); }";
+        let wgsl_items = shader::program_items(&shader::vulkan_program(&TRANSITION, &[&t.source, shade], "shade")).map_err(|e| format!("{}: {e}", t.id))?;
+        let wgsl = format!("{}\n{}", shader::join(&wgsl_items), shader::entry_wgsl("shade"));
+        let glsl = es_program(&TRANSITION, &[&t.source, shade], "shade");
+        tr.push(json!({ "id": t.id, "name": t.name, "description": t.description, "wgsl": wgsl, "glsl": glsl }));
+    }
+    files.push((
+        "transitions.json".into(),
+        pretty(&json!({
+            "format": 1,
+            "note": "A transition is one pass over two pictures: iA (binding 1) and iB (binding 2), a linear clamped sampler at 3, and a uniform block at 0 of two vec4: iMix = (progress 0 to 1, 0, 0, 0) and iView = (width, height, aspect, 0). Each wgsl holds a vertex entry vs_main and a fragment entry fs_main; each glsl is the fragment shader (vertex.glsl of effects.json goes with it).",
+            "inputs": { "uniforms": { "binding": 0, "bytes": 32, "vec4": ["iMix", "iView"] } },
+            "transitions": tr,
+        })),
+    ));
+
+    // The flash guard: two passes every picture goes through.
+    let guard_src = read(&root.join("src/guard.glsl"))?;
+    let mut passes = Vec::new();
+    for (id, call) in [("guard", "shade_guard"), ("present", "shade_present")] {
+        let wgsl_items = shader::program_items(&shader::vulkan_program(&GUARD, &[&guard_src], call)).map_err(|e| format!("{id}: {e}"))?;
+        let wgsl = format!("{}\n{}", shader::join(&wgsl_items), shader::entry_wgsl(call));
+        passes.push(json!({ "id": id, "wgsl": wgsl, "glsl": es_program(&GUARD, &[&guard_src], call) }));
+    }
+    files.push((
+        "guard.json".into(),
+        pretty(&json!({
+            "format": 1,
+            "note": "The flash guard. Run `guard` into an 8 x 5 rgba8 target (nearest filtering, the previous state in iGuard at binding 2, the picture in iPicture at binding 1, iSamp linear at 3, iSampN nearest at 4), swap the two state targets, then run `present` to the screen. Uniform block of two vec4: iGuardP = (dt, dead band, rise per second, 0) with 0.04 and 0.15, or 0.02 and 0.05 in calm mode; iView = (width, height, aspect, 0).",
+            "target": { "width": 8, "height": 5, "format": "rgba8unorm" },
+            "limits": { "standard": { "deadBand": 0.04, "rise": 0.15 }, "calm": { "deadBand": 0.02, "rise": 0.05 } },
+            "inputs": { "uniforms": { "binding": 0, "bytes": 32, "vec4": ["iGuardP", "iView"] } },
+            "passes": passes,
+        })),
+    ));
+
+    files.sort_by(|a, b| a.0.cmp(&b.0));
+    Ok(files)
+}
