@@ -21,8 +21,8 @@ jobs:
           persist-credentials: false
       - name: Rust
         run: |
-          rustup toolchain install 1.95 --profile minimal
-          rustup default 1.95
+          rustup toolchain install 1.96 --profile minimal
+          rustup default 1.96
       - name: Software graphics driver
         run: |
           sudo apt-get update
