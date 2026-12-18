@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "note": "A transition is one pass over two pictures: iA (binding 1) and iB (binding 2), a linear clamped sampler at 3, and a uniform block at 0 of two vec4: iMix = (progress 0 to 1, 0, 0, 0) and iView = (width, height, aspect, 0). Each wgsl holds a vertex entry vs_main and a fragment entry fs_main; each glsl is the fragment shader (vertex.glsl of effects.json goes with it).",
+  "note": "A transition is one pass over two pictures: iA (binding 1) and iB (binding 2), a linear clamped sampler at 3, and a uniform block at 0 of two vec4: iMix = (progress 0 to 1, 0, 0, 0) and iView = (width, height, aspect, 0). Each wgsl holds a vertex entry vs_main and a fragment entry fs_main; each glsl is the fragment shader (effects/vertex.glsl goes with it).",
   "inputs": {
     "uniforms": {
       "binding": 0,
