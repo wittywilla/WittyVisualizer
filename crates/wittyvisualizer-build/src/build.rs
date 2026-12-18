@@ -112,11 +112,11 @@ pub fn build(root: &Path) -> Result<Vec<(String, String)>, String> {
     let mut files: Vec<(String, String)> = Vec::new();
 
     let lib_items = shader::library_items(&EFFECT, &lib)?;
-    files.push(("lib.wgsl".into(), shader::join(&lib_items)));
-    files.push(("lib.glsl".into(), format!("{}{}\n", shader::header_es(&EFFECT), lib)));
-    files.push(("entry.wgsl".into(), shader::entry_wgsl("effect")));
-    files.push(("entry.glsl".into(), shader::main_es("effect")));
-    files.push(("vertex.glsl".into(), shader::VERTEX_ES.into()));
+    files.push(("lib/lib.wgsl".into(), shader::join(&lib_items)));
+    files.push(("lib/lib.glsl".into(), format!("{}{}\n", shader::header_es(&EFFECT), lib)));
+    files.push(("effects/entry.wgsl".into(), shader::entry_wgsl("effect")));
+    files.push(("effects/entry.glsl".into(), shader::main_es("effect")));
+    files.push(("effects/vertex.glsl".into(), shader::VERTEX_ES.into()));
 
     let mut list = Vec::new();
     for e in &effects {
@@ -129,16 +129,16 @@ pub fn build(root: &Path) -> Result<Vec<(String, String)>, String> {
         ));
         let mut info = serde_json::to_value(&e.info).map_err(|e| e.to_string())?;
         if let Some(o) = info.as_object_mut() {
-            o.insert("wgsl".into(), json!(format!("effects/{id}.wgsl")));
-            o.insert("glsl".into(), json!(format!("effects/{id}.glsl")));
+            o.insert("wgsl".into(), json!(format!("{id}.wgsl")));
+            o.insert("glsl".into(), json!(format!("{id}.glsl")));
         }
         list.push(info);
     }
     files.push((
-        "effects.json".into(),
+        "effects/effects.json".into(),
         pretty(&json!({
             "format": 1,
-            "note": "Effects are data: an app puts lib, then the effect, then entry in front of its own pipeline. See docs/RUST-PORT.md.",
+            "note": "Effects are data: paths here are relative to this file. An app puts lib, then the effect, then entry in front of its own pipeline. See docs/RUST-PORT.md.",
             "maxCost": MAX_COST,
             "inputs": {
                 "uniforms": { "binding": 0, "bytes": 208, "layout": "std140", "vec4": ["iTimes", "iBands", "iStyle", "iView", "iPalA", "iPalB", "iPalC", "iPalD", "iBeats", "iParams[4]"] },
@@ -146,7 +146,7 @@ pub fn build(root: &Path) -> Result<Vec<(String, String)>, String> {
                 "iPrev": { "binding": 2, "format": "rgba8unorm", "only": "effects with feedback" },
                 "iSamp": { "binding": 3, "filter": "linear", "address": "clamp" }
             },
-            "lib": { "wgsl": "lib.wgsl", "glsl": "lib.glsl" },
+            "lib": { "wgsl": "../lib/lib.wgsl", "glsl": "../lib/lib.glsl" },
             "entry": { "wgsl": "entry.wgsl", "glsl": "entry.glsl", "vertex": "vertex.glsl" },
             "effects": list,
         })),
@@ -169,7 +169,7 @@ pub fn build(root: &Path) -> Result<Vec<(String, String)>, String> {
         "transitions.json".into(),
         pretty(&json!({
             "format": 1,
-            "note": "A transition is one pass over two pictures: iA (binding 1) and iB (binding 2), a linear clamped sampler at 3, and a uniform block at 0 of two vec4: iMix = (progress 0 to 1, 0, 0, 0) and iView = (width, height, aspect, 0). Each wgsl holds a vertex entry vs_main and a fragment entry fs_main; each glsl is the fragment shader (vertex.glsl of effects.json goes with it).",
+            "note": "A transition is one pass over two pictures: iA (binding 1) and iB (binding 2), a linear clamped sampler at 3, and a uniform block at 0 of two vec4: iMix = (progress 0 to 1, 0, 0, 0) and iView = (width, height, aspect, 0). Each wgsl holds a vertex entry vs_main and a fragment entry fs_main; each glsl is the fragment shader (effects/vertex.glsl goes with it).",
             "inputs": { "uniforms": { "binding": 0, "bytes": 32, "vec4": ["iMix", "iView"] } },
             "transitions": tr,
         })),

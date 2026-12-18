@@ -29,13 +29,13 @@ fn validate_wgsl(src: &str) -> Result<(), String> {
 
 #[test]
 fn every_effect_wgsl_validates_once_joined_to_lib_and_entry() {
-    let (lib, entry) = (dist_file("lib.wgsl"), dist_file("entry.wgsl"));
-    let list: serde_json::Value = serde_json::from_str(&dist_file("effects.json")).unwrap();
+    let (lib, entry) = (dist_file("lib/lib.wgsl"), dist_file("effects/entry.wgsl"));
+    let list: serde_json::Value = serde_json::from_str(&dist_file("effects/effects.json")).unwrap();
     let effects = list["effects"].as_array().unwrap();
     assert_eq!(effects.len(), 18);
     for e in effects {
         let id = e["id"].as_str().unwrap();
-        let joined = format!("{lib}\n{}\n{entry}", dist_file(e["wgsl"].as_str().unwrap()));
+        let joined = format!("{lib}\n{}\n{entry}", dist_file(&format!("effects/{}", e["wgsl"].as_str().unwrap())));
         validate_wgsl(&joined).unwrap_or_else(|why| panic!("{id}: {why}"));
     }
 }
@@ -55,10 +55,10 @@ fn every_effect_can_also_be_written_for_webgl_2() {
 
 #[test]
 fn es_files_are_whole_programs_in_front_of_each_other() {
-    let lib = dist_file("lib.glsl");
+    let lib = dist_file("lib/lib.glsl");
     assert!(lib.starts_with("#version 300 es\n"));
     assert!(lib.contains("layout(std140) uniform Frame"));
-    assert!(dist_file("entry.glsl").contains("fragColor = effect(vUv)"));
+    assert!(dist_file("effects/entry.glsl").contains("fragColor = effect(vUv)"));
     for e in load_effects(&root()).unwrap() {
         let text = dist_file(&format!("effects/{}.glsl", e.info.id));
         assert!(text.contains("vec4 effect(vec2 uv)"), "{}", e.info.id);
@@ -87,7 +87,7 @@ fn transitions_and_guard_are_valid_passes() {
 
 #[test]
 fn the_uniform_block_is_thirteen_vec4_in_the_documented_order() {
-    let lib = dist_file("lib.wgsl");
+    let lib = dist_file("lib/lib.wgsl");
     let names = ["iTimes", "iBands", "iStyle", "iView", "iPalA", "iPalB", "iPalC", "iPalD", "iBeats"];
     let mut at = lib.find("struct Frame").unwrap();
     for n in names {
@@ -112,7 +112,7 @@ fn palettes_are_the_eight_families() {
 
 #[test]
 fn effects_json_lists_what_an_app_needs() {
-    let list: serde_json::Value = serde_json::from_str(&dist_file("effects.json")).unwrap();
+    let list: serde_json::Value = serde_json::from_str(&dist_file("effects/effects.json")).unwrap();
     assert_eq!(list["maxCost"], 40000);
     for e in list["effects"].as_array().unwrap() {
         for k in ["id", "name", "description", "tags", "cost", "motion", "feedback", "params", "wgsl", "glsl"] {

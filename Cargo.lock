@@ -1347,7 +1347,7 @@ dependencies = [
 [[package]]
 name = "witty-visualizer-core"
 version = "0.10.0-alpha"
-source = "git+https://github.com/wittywilla/WittyModule?rev=367664da8f44bd17abef7a02647db4cdbe39bed9#367664da8f44bd17abef7a02647db4cdbe39bed9"
+source = "git+https://github.com/wittywilla/WittyModule?rev=6e5959dd6b4078418ca690e30bc453881ec08921#6e5959dd6b4078418ca690e30bc453881ec08921"
 dependencies = [
  "serde",
 ]

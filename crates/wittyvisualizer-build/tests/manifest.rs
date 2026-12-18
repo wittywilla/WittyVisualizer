@@ -18,14 +18,25 @@ fn the_manifest_declares_the_visualizer_data_under_extends() {
     assert!(m.get("visualizer").is_none(), "the visualizer is declared under extends, not at the top");
     let v = &m["extends"]["visualizer"];
     let keys: Vec<&str> = v.as_object().expect("extends.visualizer").keys().map(String::as_str).collect();
-    assert_eq!(keys, ["effects", "library", "transitions", "palettes"]);
+    assert_eq!(keys, ["effects", "library", "transitions", "palettes", "guard"]);
     for (key, path) in v.as_object().unwrap() {
         let path = path.as_str().unwrap_or_else(|| panic!("{key} is a path"));
         assert!(root().join(path).exists(), "extends.visualizer.{key}: {path} is not in the package");
     }
-    // The index names its shaders relative to the effects folder, so the folder holds them all.
-    let effects = root().join(v["effects"].as_str().unwrap());
-    assert!(effects.join("effects.json").is_file() && effects.join("guard.json").is_file());
+    let at = |key: &str| root().join(v[key].as_str().unwrap());
+    // The index names its shaders relative to itself, so the effects folder holds all of them.
+    assert!(at("effects").is_dir() && at("effects").join("effects.json").is_file());
+    assert!(at("effects").join("entry.wgsl").is_file() && at("effects").join("skyline.wgsl").is_file());
+    // The library is a folder with one file per shading language, which an app picks by extension.
+    assert!(at("library").is_dir());
+    let mut lib: Vec<String> = std::fs::read_dir(at("library")).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+    lib.sort();
+    assert_eq!(lib, ["lib.glsl", "lib.wgsl"]);
+    // The flash guard is a JSON file of its own, with its limits and both passes, outside the effects.
+    assert!(at("guard").is_file() && !at("effects").join("guard.json").exists());
+    let guard = json("dist/guard.json");
+    assert!(guard["limits"]["standard"].is_object() && guard["limits"]["calm"].is_object());
+    assert_eq!(guard["passes"].as_array().unwrap().len(), 2);
     assert_eq!(m["settings"], "settings.json");
 }
 

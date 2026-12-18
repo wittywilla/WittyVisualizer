@@ -172,8 +172,8 @@ impl<'a> Bench<'a> {
             audio: tex.create_view(&Default::default()),
             sampler: sampler_of(g, true),
             layout,
-            lib: dist("lib.wgsl"),
-            entry: dist("entry.wgsl"),
+            lib: dist("lib/lib.wgsl"),
+            entry: dist("effects/entry.wgsl"),
         }
     }
 
@@ -344,7 +344,7 @@ fn rgb_diff(x: &[u8], y: &[u8]) -> f64 {
 }
 
 fn effect_ids() -> Vec<String> {
-    let list: serde_json::Value = serde_json::from_str(&dist("effects.json")).unwrap();
+    let list: serde_json::Value = serde_json::from_str(&dist("effects/effects.json")).unwrap();
     list["effects"].as_array().unwrap().iter().map(|e| e["id"].as_str().unwrap().to_string()).collect()
 }
 

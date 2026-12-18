@@ -1,10 +1,10 @@
 # Drawing the effects in an app
 
-WittyVisualizer ships data; an app owns the drawing, the keys and the controls. Everything below is in `dist/`, listed by `dist/effects.json`.
+WittyVisualizer ships data; an app owns the drawing, the keys and the controls. Everything below is in `dist/`, listed by `dist/effects/effects.json`.
 
 ## One effect
 
-1. Make the shader text. For WebGPU and wgpu: `lib.wgsl`, then `effects/<id>.wgsl`, then `entry.wgsl` (a vertex shader making one triangle, and `fs_main`). For WebGL 2: `lib.glsl` (it starts with `#version 300 es`), then `effects/<id>.glsl`, then `entry.glsl`, with `vertex.glsl` as the vertex shader.
+1. Make the shader text. For WebGPU and wgpu: `lib/lib.wgsl`, then `effects/<id>.wgsl`, then `effects/entry.wgsl` (a vertex shader making one triangle, and `fs_main`). For WebGL 2: `lib/lib.glsl` (it starts with `#version 300 es`), then `effects/<id>.glsl`, then `effects/entry.glsl`, with `effects/vertex.glsl` as the vertex shader.
 2. Bind the inputs:
 
 | Binding | What |

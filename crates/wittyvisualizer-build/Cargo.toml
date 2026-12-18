@@ -15,7 +15,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 
 [dev-dependencies]
-witty-visualizer-core = { git = "https://github.com/wittywilla/WittyModule", rev = "367664da8f44bd17abef7a02647db4cdbe39bed9" }
+witty-visualizer-core = { git = "https://github.com/wittywilla/WittyModule", rev = "6e5959dd6b4078418ca690e30bc453881ec08921" }
 wgpu = { version = "31", default-features = false, features = ["std", "wgsl", "metal", "vulkan", "dx12", "gles"] }
 pollster = "0.4"
 png = "0.18"

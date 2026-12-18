@@ -10,7 +10,7 @@ WittyVisualizer used to be a TypeScript web bundle (with a React stage, a WebGL 
 
 ## The visualizer's files in the manifest
 
-`witty.json` names the data under `extends.visualizer`: `effects` is the `dist/` folder (the effect index `effects.json`, every effect's WGSL and GLSL, `entry.*` and `guard.json`, so the paths inside the index resolve), `library` is `dist/lib.wgsl`, `transitions` is `dist/transitions.json` and `palettes` is `dist/palettes.json`. `witty check` makes sure they exist, `witty pack` includes them and the host serves them to the apps as module assets. The schema has no key of its own for the flash guard or for `lib.glsl`, so they ride in the `effects` folder.
+`witty.json` names the data under `extends.visualizer`: `effects` is the `dist/effects/` folder (the index `effects.json`, every effect's WGSL and GLSL, `entry.*` and `vertex.glsl`; paths inside the index are relative to it), `library` is the `dist/lib/` folder (`lib.wgsl` and `lib.glsl`, one file per shading language, an app picks by extension), `transitions` is `dist/transitions.json`, `palettes` is `dist/palettes.json` and `guard` is `dist/guard.json` (the flash guard's limits and passes, which every app must apply). `witty check` makes sure they exist, `witty pack` includes them and the host serves them to the apps as module assets.
 
 ## Rows
 
@@ -32,7 +32,7 @@ WittyVisualizer used to be a TypeScript web bundle (with a React stage, a WebGL 
 | VIS-012 speed 50 to 200% | core settings clamp 0.5 to 2; `settings.json` `speedPct` (the speed scales `flow`: app slot, VIS-012) | partial |
 | VIS-013 colour: own families or theme accent | core `accent_palette` (`the_theme_accent_makes_a_colour_family_of_its_own`); `settings.json` `colour`; reading the theme's accent: app slot, VIS-013 | partial |
 | VIS-014 eight colour families | data `dist/palettes.json` + build test `palettes_are_the_eight_families`; core `Palettes` (`colours_move_with_the_beats_slowly_and_stay_in_range`) | done |
-| VIS-015 calm mode | core settings (device, off, on as -1, 0, 1), stricter guard limits `GUARD_CALM`; data `guard.json` calm limits; `settings.json` `calm`; reading the device's reduce-motion: app slot, VIS-015 | partial |
+| VIS-015 calm mode | core settings (device, off, on as -1, 0, 1), stricter guard limits `GUARD_CALM`; data `dist/guard.json` calm limits; `settings.json` `calm`; reading the device's reduce-motion: app slot, VIS-015 | partial |
 | VIS-016 flashing notice and flash guard | core `FlashGuard`, `worstFlashesPerSecond` (`no_strobe_gets_through_at_any_rate_from_any_level` and the rest of `tests/safety.rs`); data `guard.json` + `a_strobe_cannot_get_through_the_flash_guard` (renders the guard's passes); the notice: app slot, VIS-016 | partial |
 | VIS-017 quality: resolution | core `Budget` scale steps (`resolution_falls_under_load_frames_fall_only_when_that_is_not_enough_and_it_recovers`); `settings.json` `scale` | done |
 | VIS-018 hold the frame rate: pixels first, then frames | core `Budget` (`aiming_at_thirty_frames_a_second_on_purpose_is_not_taken_for_being_slow`, `a_weak_gpu_can_ask_for_the_history_to_update_less_often_before_dropping_frames`) | done |
@@ -56,7 +56,7 @@ WittyVisualizer used to be a TypeScript web bundle (with a React stage, a WebGL 
 | VIS-036 strobe cannot get through | core `a_black_and_white_strobe_comes_out_inside_one_swing_that_is_no_flash`; data + build test `a_strobe_cannot_get_through_the_flash_guard` (the real passes, on a graphics adapter) | done |
 | VIS-037 build and test target | `cargo test` (this repository and the core crate) replaces CMake `wvtests` | done |
 | VIS-038 gallery and checks | the gallery is `WITTY_SHOTS=<folder> cargo test -p wittyvisualizer-build --test render`; golden analysis: core; browser-driven player and place checks are not ported: app slot, VIS-038 | partial |
-| VIS-039 sdui view and settings page | settings page: `settings.json`; the theme scope `wittyvisualizer` has no counterpart in API 7 yet: pending | partial |
+| VIS-039 sdui view and settings page | settings page: `settings.json`; the 0.9 theme scope `wittyvisualizer` was only an id and a label (it carried no colours of its own), and API 7 has no theme scope by design: the module's colours are its `palettes.json` (VIS-014) | done |
 | VIS-040 web part register hook | removed: there is no module code in an app | done |
 | VIS-041 integration file | removed: it declared host versions for the web part, which is gone | done |
 | VIS-042 module manifest | `witty.json` (id `wittyvisualizer`, version 0.6.0, API 7, server >=0.10.0-alpha, status stable, category music, `extends.visualizer` with effects, library, transitions, palettes); `tests/manifest.rs` | done |
@@ -67,14 +67,14 @@ WittyVisualizer used to be a TypeScript web bundle (with a React stage, a WebGL 
 
 - **GLSL stays the source, naga makes the WGSL.** Of the two directions the brief allowed, GLSL in, WGSL out round-trips all 18 effects and the transitions and guard, with every output validated. WGSL in, GLSL ES out would have meant hand-writing about 700 lines of effects again. GLSL is also the format people write effects in (VIS-030).
 - **GLSL ES 3.0 is the source with a header, not naga's output.** naga can write GLSL ES but names things its own way, and an app needs to find `Frame`, `iAudio` and `iPrev` by name. The build writes the source text with an ES header. `every_effect_can_also_be_written_for_webgl_2` shows the same programs go through naga's own ES writer too. The ES text itself is not compiled by a GLSL ES compiler here: that is not proven.
-- **`lib` is separate from every effect.** The WGSL of `lib.wgsl` is the items naga writes for the library alone; an effect's `.wgsl` holds only what it adds. A test validates `lib + effect + entry` for all 18.
+- **`lib` is separate from every effect.** The WGSL of `lib/lib.wgsl` is the items naga writes for the library alone; an effect's `.wgsl` holds only what it adds. A test validates `lib + effect + entry` for all 18.
 - **One uniform block of thirteen vec4 (208 bytes).** Nothing else is bound but `iAudio`, `iPrev` and one sampler. The ninth vec4 is `iBeats` (seconds since the last four beats, newest first, which Ripple Tank and Ember Fountain need), then `iParams[4]`, sixteen floats of per-effect settings, zeros for now (an effect's `params` in `effects.json` name them).
 - **History rows are newest first.** Row 4 is now, row 67 the oldest, so `history(x, age)` needs no ring position. The core crate writes them this way.
 - **Effects are one fragment function.** Four effects used a vertex stage (Lantern Knots, Warp Field, Ember Fountain, Horizon Run). Without a module-supplied vertex stage they are drawn per pixel by looking at nearby segments and sparks; they look a little different, and their cost went up (2, 2, 2 and 3). Geometry was removed from the format.
 - **Ember Fountain's bursts** are from the last four beats through `iBeats`, as before.
 - **Feedback keeps alpha.** `iPrev` is rgba8, and Hearth keeps its heat in alpha.
 - **The library flips reads of render targets in WGSL.** The effect's `uv.y = 0` is the bottom of the picture in every language; `prev(uv)` and the transitions read with the flip, so an app uses its API's own orientation.
-- **The flash guard ships as data.** It was shader code in the old bundle; leaving it to each app would have let an app forget it. `guard.json` has the two passes and the limits.
+- **The flash guard ships as data.** It was shader code in the old bundle; leaving it to each app would have let an app forget it. `dist/guard.json` (declared as `extends.visualizer.guard`) has the two passes and the limits.
 - **`texture*` reads are `textureLod` at 0.** WGSL refuses implicit-derivative reads after a non-uniform branch, and the effects branch freely.
 - **No plain-canvas renderer.** The Rust client always has a graphics API. An app that has none is not a target.
 - **Settings groups are gone.** The settings JSON Schema has no groups; titles and order carry what they said. The "This effect may flash" note is the app's first-time notice.

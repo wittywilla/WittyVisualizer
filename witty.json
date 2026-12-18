@@ -17,10 +17,11 @@
   "settings": "settings.json",
   "extends": {
     "visualizer": {
-      "effects": "dist",
-      "library": "dist/lib.wgsl",
+      "effects": "dist/effects",
+      "library": "dist/lib",
       "transitions": "dist/transitions.json",
-      "palettes": "dist/palettes.json"
+      "palettes": "dist/palettes.json",
+      "guard": "dist/guard.json"
     }
   }
 }
