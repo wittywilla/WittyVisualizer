@@ -1,0 +1,27 @@
+{
+  "$schema": "https://schemas.wittymediaserver.com/module/7/manifest.json",
+  "id": "wittyvisualizer",
+  "name": "WittyVisualizer",
+  "version": "0.6.0",
+  "publisher": "wittywilla",
+  "license": "AGPL-3.0-or-later",
+  "repo": "wittywilla/WittyVisualizer",
+  "status": "stable",
+  "api": "7",
+  "server": ">=0.10.0-alpha",
+  "summary": "Light shows that follow the music: spectrum bars, scopes, plasma, tunnels, starfields, feedback and more, full screen.",
+  "description": "docs/description.md",
+  "categories": [
+    "music"
+  ],
+  "settings": "settings.json",
+  "extends": {
+    "visualizer": {
+      "effects": "dist/effects",
+      "library": "dist/lib",
+      "transitions": "dist/transitions.json",
+      "palettes": "dist/palettes.json",
+      "guard": "dist/guard.json"
+    }
+  }
+}

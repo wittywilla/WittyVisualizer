@@ -1,0 +1,42 @@
+# What the module-ci workflow can't do: draw every effect on a software graphics driver
+# (lavapipe), so that a missing adapter is a failure here, and check that dist/ is exactly what
+# the build makes.
+name: render
+on:
+  push:
+    branches: [testing, nightly, alpha]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Rust
+        run: |
+          rustup toolchain install 1.96 --profile minimal
+          rustup default 1.96
+      - name: Software graphics driver
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers libvulkan1
+      - name: dist/ is what the build makes
+        run: cargo run -p wittyvisualizer-build -- --check
+      - name: Every effect draws, the transitions blend, a strobe is held back
+        env:
+          WITTY_REQUIRE_GPU: "1"
+          WITTY_SHOTS: ${{ runner.temp }}/shots
+        run: cargo test -p wittyvisualizer-build --test render -- --nocapture
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: effect-pictures
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
