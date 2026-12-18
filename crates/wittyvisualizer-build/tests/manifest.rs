@@ -29,7 +29,8 @@ fn the_manifest_declares_the_visualizer_data_under_extends() {
     assert!(at("effects").join("entry.wgsl").is_file() && at("effects").join("skyline.wgsl").is_file());
     // The library is a folder with one file per shading language, which an app picks by extension.
     assert!(at("library").is_dir());
-    let mut lib: Vec<String> = std::fs::read_dir(at("library")).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+    let mut lib: Vec<String> =
+        std::fs::read_dir(at("library")).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
     lib.sort();
     assert_eq!(lib, ["lib.glsl", "lib.wgsl"]);
     // The flash guard is a JSON file of its own, with its limits and both passes, outside the effects.
