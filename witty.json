@@ -14,5 +14,13 @@
   "categories": [
     "music"
   ],
-  "settings": "settings.json"
+  "settings": "settings.json",
+  "extends": {
+    "visualizer": {
+      "effects": "dist",
+      "library": "dist/lib.wgsl",
+      "transitions": "dist/transitions.json",
+      "palettes": "dist/palettes.json"
+    }
+  }
 }

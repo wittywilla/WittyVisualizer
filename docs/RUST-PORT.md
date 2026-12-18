@@ -6,11 +6,11 @@ WittyVisualizer used to be a TypeScript web bundle (with a React stage, a WebGL 
 - **What the visualizer decides** (listening, the flash guard's sums, the frame budget, the effect cycle, colour families, settings and the uniform block) is [`witty-visualizer-core`](https://github.com/wittywilla/WittyModule), a crate of the SDK that the Rust client and the server's web app use.
 - **The drawing, the keys, the controls and the audio tap** belong to each app's own visualizer slot ("app slot"). No module code runs in an app.
 
-`witty.json` (API 7) lists the settings (`settings.json`, every one per person). The data is not named in the manifest yet: see below.
+`witty.json` (API 7) lists the settings (`settings.json`, every one per person). The data is declared under `extends.visualizer` (see below).
 
-## Pending: the visualizer extension point
+## The visualizer's files in the manifest
 
-The SDK has no extension point for a visualizer slot yet. I tried naming the data under a top-level `"visualizer": { "effects", "palettes", "transitions", "guard" }` key in `witty.json`, and `witty check` refuses it (WM1003: the property isn't allowed here), so it is left out. Until the extension point lands, the data is the fixed set of files in `dist/` (`effects.json`, `palettes.json`, `transitions.json`, `guard.json`) and an app that wants them reads them from the installed module's folder. When the extension point lands, the manifest names these four files and nothing else changes. `witty.json` today carries the id, settings (`settings.json`) and description only.
+`witty.json` names the data under `extends.visualizer`: `effects` is the `dist/` folder (the effect index `effects.json`, every effect's WGSL and GLSL, `entry.*` and `guard.json`, so the paths inside the index resolve), `library` is `dist/lib.wgsl`, `transitions` is `dist/transitions.json` and `palettes` is `dist/palettes.json`. `witty check` makes sure they exist, `witty pack` includes them and the host serves them to the apps as module assets. The schema has no key of its own for the flash guard or for `lib.glsl`, so they ride in the `effects` folder.
 
 ## Rows
 
@@ -46,7 +46,7 @@ The SDK has no extension point for a visualizer slot yet. I tried naming the dat
 | VIS-026 keyboard controls | app slot, VIS-026 | partial |
 | VIS-027 on-screen controls bar | app slot, VIS-027 | partial |
 | VIS-028 settings dialog | app slot, VIS-028 (the same settings as `settings.json`) | partial |
-| VIS-029 Settings page "Visualizer" | `settings.json`: every setting with its default, each `"x-witty-scope": "person"` | done |
+| VIS-029 Settings page "Visualizer" | `settings.json`: every setting with its default, each `"x-witty-scope": "person"`, in three `x-witty-group` groups (Effect; Calm mode and flashing; Effect settings); `tests/manifest.rs` | done |
 | VIS-030 own effects | data + build test: `format.rs` (`parse_effect`, `validate_user_shader`: format 1, 16 KB, id, name, description, tags, cost 1 to 3, motion, feedback, forbidden words, 64-iteration loops, 40,000 steps; all of `tests/format.rs`); keeping them on the device, trial compile and the flash guard: app slot, VIS-030 | partial |
 | VIS-031 own effects in the desktop app | the file format is the same for every app now; an app may offer it: app slot, VIS-031 | done |
 | VIS-032 desktop settings storage | core settings (`settings_survive_bad_values_and_a_round_trip`, `the_desktop_stores_calm_as_a_number_and_clamps_it`, `settings_from_anywhere_are_made_safe`) | done |
@@ -59,7 +59,7 @@ The SDK has no extension point for a visualizer slot yet. I tried naming the dat
 | VIS-039 sdui view and settings page | settings page: `settings.json`; the theme scope `wittyvisualizer` has no counterpart in API 7 yet: pending | partial |
 | VIS-040 web part register hook | removed: there is no module code in an app | done |
 | VIS-041 integration file | removed: it declared host versions for the web part, which is gone | done |
-| VIS-042 module manifest | `witty.json` (id `wittyvisualizer`, version 0.6.0, API 7, server >=0.10.0-alpha, status stable, category music) | done |
+| VIS-042 module manifest | `witty.json` (id `wittyvisualizer`, version 0.6.0, API 7, server >=0.10.0-alpha, status stable, category music, `extends.visualizer` with effects, library, transitions, palettes); `tests/manifest.rs` | done |
 | VIS-043 build targets and desktop half | `dist/` serves every platform from one source; the desktop half moves to the Rust client | partial |
 | VIS-044 remote and controller support | app slot, VIS-044 | partial |
 
@@ -86,7 +86,7 @@ The SDK has no extension point for a visualizer slot yet. I tried naming the dat
 - The drawing tests ran on one machine's graphics adapter (a Metal one), not yet on lavapipe or on Windows; CI's `render.yml` is the first Linux run.
 - GLSL ES 3.0 text is not compiled by a GLSL ES compiler. WebGL 2 is untried.
 - Looks were checked by eye on the 18 pictures and by the "looks different" measure, not against the old renderer pixel for pixel.
-- No app draws from this data yet. The pending extension point (above) is what would make a server hand the files to an app.
+- No app draws from this data yet. The host serves the declared files; an app's visualizer slot still has to read them.
 
 ## Windows
 

@@ -81,14 +81,16 @@
           "title": "Aurora Rings"
         }
       ],
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-group": "Effect"
     },
     "random": {
       "title": "Pick effects at random",
       "description": "Off: the effect above stays until you change it.",
       "type": "boolean",
       "default": true,
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-group": "Effect"
     },
     "cycleSec": {
       "title": "Auto-change",
@@ -124,14 +126,33 @@
           "title": "Every 5 minutes"
         }
       ],
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-group": "Effect"
     },
     "favouritesOnly": {
       "title": "Only my favourites",
       "description": "Favourites are chosen with the heart in the visualizer.",
       "type": "boolean",
       "default": false,
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-group": "Effect"
+    },
+    "colour": {
+      "title": "Colour",
+      "type": "string",
+      "default": "effect",
+      "oneOf": [
+        {
+          "const": "effect",
+          "title": "The effect's own colours"
+        },
+        {
+          "const": "theme",
+          "title": "The theme's accent"
+        }
+      ],
+      "x-witty-scope": "person",
+      "x-witty-group": "Effect"
     },
     "calm": {
       "title": "Calm mode",
@@ -151,7 +172,8 @@
           "title": "Off"
         }
       ],
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-group": "Calm mode and flashing"
     },
     "intensityPct": {
       "title": "Intensity (%)",
@@ -160,7 +182,8 @@
       "maximum": 150,
       "default": 100,
       "x-witty-scope": "person",
-      "description": "How strongly the effects react to the music, as a percentage."
+      "description": "How strongly the effects react to the music, as a percentage.",
+      "x-witty-group": "Effect settings"
     },
     "speedPct": {
       "title": "Speed (%)",
@@ -169,23 +192,8 @@
       "minimum": 50,
       "maximum": 200,
       "default": 100,
-      "x-witty-scope": "person"
-    },
-    "colour": {
-      "title": "Colour",
-      "type": "string",
-      "default": "effect",
-      "oneOf": [
-        {
-          "const": "effect",
-          "title": "The effect's own colours"
-        },
-        {
-          "const": "theme",
-          "title": "The theme's accent"
-        }
-      ],
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-group": "Effect settings"
     },
     "sensitivityPct": {
       "title": "Sensitivity to the music (%)",
@@ -193,7 +201,8 @@
       "minimum": 25,
       "maximum": 200,
       "default": 100,
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-group": "Effect settings"
     },
     "scale": {
       "title": "Quality",
@@ -222,13 +231,15 @@
           "title": "A third"
         }
       ],
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-group": "Effect settings"
     },
     "stats": {
       "title": "Show the frame rate",
       "type": "boolean",
       "default": false,
-      "x-witty-scope": "person"
+      "x-witty-scope": "person",
+      "x-witty-group": "Effect settings"
     }
   }
 }
