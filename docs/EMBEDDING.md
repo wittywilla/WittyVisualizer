@@ -1,6 +1,6 @@
 # Putting the visualizer in an app
 
-The module ships data. An app draws it, and everything it has to decide comes from one place, [`witty-visualizer-core`](https://github.com/wittywilla/WittyModule): which effect, when a frame is due, the controls and where each stands, what a key does, what a screen reader says. So the web app and the native client show the same bar, the same list and the same notice, and answer the same keys.
+The module ships data. An app draws it, and everything it has to decide comes from one place, [`witty-visualizer-core`](https://github.com/wittywilla/WittyMediaSDK): which effect, when a frame is due, the controls and where each stands, what a key does, what a screen reader says. So the web app and the native client show the same bar, the same list and the same notice, and answer the same keys.
 
 | | Web app | Native client |
 |---|---|---|
@@ -24,10 +24,10 @@ The module ships data. An app draws it, and everything it has to decide comes fr
 `web/` is a TypeScript package with no dependencies of its own. It is built the way the app's frame is:
 
 ```sh
-cd web && npm ci && npm run build   # wasm/ and dist/; WITTY_MODULE=<checkout> uses that WittyModule
+cd web && npm ci && npm run build   # wasm/ and dist/; WITTY_MODULE=<checkout> uses that WittyMediaSDK checkout
 ```
 
-`npm run build` needs Rust with the `wasm32-unknown-unknown` target and `wasm-bindgen-cli` at the version in WittyModule's `Cargo.lock`. The app takes `web/dist` and `web/wasm`, side by side, from the commit it pins (a script such as its `scripts/frame-wasm.mjs`), or names the folder in `package.json` as `"@wittywilla/wittyvisualizer": "file:…/WittyVisualizer/web"`. Vite finds the `.wasm` by itself. The page's policy needs `'wasm-unsafe-eval'` for scripts, which it has. Load the package with `import()` when someone first turns the visualizer on.
+`npm run build` needs Rust with the `wasm32-unknown-unknown` target and `wasm-bindgen-cli` at the version in WittyMediaSDK's `Cargo.lock`. The app takes `web/dist` and `web/wasm`, side by side, from the commit it pins (a script such as its `scripts/frame-wasm.mjs`), or names the folder in `package.json` as `"@wittywilla/wittyvisualizer": "file:…/WittyVisualizer/web"`. Vite finds the `.wasm` by itself. The page's policy needs `'wasm-unsafe-eval'` for scripts, which it has. Load the package with `import()` when someone first turns the visualizer on.
 
 ### Mount
 

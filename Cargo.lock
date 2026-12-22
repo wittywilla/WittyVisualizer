@@ -1347,9 +1347,10 @@ dependencies = [
 [[package]]
 name = "witty-visualizer-core"
 version = "0.10.0-alpha"
-source = "git+https://github.com/wittywilla/WittyModule?rev=86125d3c35e99d0511fd0cd207973772d66d908d#86125d3c35e99d0511fd0cd207973772d66d908d"
+source = "git+https://github.com/wittywilla/WittyMediaSDK?rev=34772969b8f5627f186ce9a20e5abcaf39593c90#34772969b8f5627f186ce9a20e5abcaf39593c90"
 dependencies = [
  "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -1359,7 +1360,6 @@ dependencies = [
  "naga",
  "png",
  "pollster",
- "serde",
  "serde_json",
  "wgpu",
  "witty-visualizer-core",

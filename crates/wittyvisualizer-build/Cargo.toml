@@ -12,7 +12,7 @@ unsafe_code = "forbid"
 [dependencies]
 naga = { version = "31", features = ["glsl-in", "wgsl-in", "wgsl-out", "glsl-out"] }
 serde_json = { version = "1", features = ["preserve_order"] }
-witty-visualizer-core = { git = "https://github.com/wittywilla/WittyModule", rev = "86125d3c35e99d0511fd0cd207973772d66d908d" }
+witty-visualizer-core = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "34772969b8f5627f186ce9a20e5abcaf39593c90" }
 
 [dev-dependencies]
 wgpu = { version = "31", default-features = false, features = ["std", "wgsl", "metal", "vulkan", "dx12", "gles"] }
