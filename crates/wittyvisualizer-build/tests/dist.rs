@@ -1,6 +1,7 @@
 //! The data in `dist/`: it is what the build makes, every shader is valid, and the pieces
 //! the apps join together do join.
 
+use witty_visualizer_core::guard::{GuardFile, Language};
 use wittyvisualizer_build::build::{build, load_effects};
 use wittyvisualizer_build::shader::{self, EFFECT};
 
@@ -77,12 +78,75 @@ fn transitions_and_guard_are_valid_passes() {
         assert!(x["glsl"].as_str().unwrap().starts_with("#version 300 es"));
     }
     let g: serde_json::Value = serde_json::from_str(&dist_file("guard.json")).unwrap();
-    assert_eq!(g["passes"].as_array().unwrap().len(), 2);
+    assert_eq!(g["passes"].as_array().unwrap().len(), 3);
     for x in g["passes"].as_array().unwrap() {
         validate_wgsl(x["wgsl"].as_str().unwrap()).unwrap_or_else(|w| panic!("{}: {w}", x["id"]));
     }
     assert_eq!(g["limits"]["standard"]["deadBand"], 0.04);
     assert_eq!(g["limits"]["calm"]["rise"], 0.05);
+    for language in [Language::Wgsl, Language::Glsl] {
+        GuardFile::read(&dist_file("guard.json"), language).expect("the apps take it");
+    }
+}
+
+#[test]
+fn nothing_is_named_like_a_word_of_another_shading_language() {
+    // Every effect ends up in Metal's or Direct3D's language on some system. `quad` once stopped four of them from
+    // drawing on a Mac: naga and browsers rename what they translate, but a plain translator doesn't.
+    let words = [
+        "quad",
+        "half",
+        "sample",
+        "sampler",
+        "texture",
+        "thread",
+        "device",
+        "constant",
+        "kernel",
+        "vertex",
+        "fragment",
+        "access",
+        "patch",
+        "input",
+        "output",
+        "filter",
+        "common",
+        "partition",
+        "active",
+        "shared",
+        "point",
+        "line",
+        "triangle",
+        "matrix",
+        "vector",
+        "register",
+        "saturate",
+        "lerp",
+        "frac",
+        "fmod",
+        "tex",
+        "technique",
+        "pass",
+        "compile",
+        "discard_fragment",
+        "rgba8unorm",
+        "metal",
+        "simd",
+    ];
+    let dir = root().join("src");
+    let mut files = vec![dir.join("lib.glsl"), dir.join("guard.glsl")];
+    for folder in ["effects", "transitions"] {
+        files.extend(std::fs::read_dir(dir.join(folder)).unwrap().map(|f| f.unwrap().path()));
+    }
+    let types = ["float", "int", "uint", "bool", "vec2", "vec3", "vec4", "ivec2", "ivec3", "ivec4", "mat2", "mat3", "mat4", "void"];
+    for f in files {
+        let text = std::fs::read_to_string(&f).unwrap();
+        let code: String = text.lines().map(|l| l.split("//").next().unwrap_or("").to_string() + "\n").collect();
+        let names: Vec<&str> = code.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').filter(|w| !w.is_empty()).collect();
+        for pair in names.windows(2) {
+            assert!(!(types.contains(&pair[0]) && words.contains(&pair[1])), "{} declares \"{}\"", f.display(), pair[1]);
+        }
+    }
 }
 
 #[test]

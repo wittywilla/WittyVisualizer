@@ -4,6 +4,7 @@ use crate::format::{EffectFile, MAX_COST, parse_effect};
 use crate::shader::{self, EFFECT, GUARD, TRANSITION};
 use serde_json::{Value, json};
 use std::path::Path;
+use witty_visualizer_core::safety::{GUARD as STANDARD, GUARD_CALM as CALM};
 
 /// One transition: its description and its GLSL (a `blend` function).
 pub struct Transition {
@@ -175,10 +176,10 @@ pub fn build(root: &Path) -> Result<Vec<(String, String)>, String> {
         })),
     ));
 
-    // The flash guard: two passes every picture goes through.
+    // The flash guard: three passes every picture goes through.
     let guard_src = read(&root.join("src/guard.glsl"))?;
     let mut passes = Vec::new();
-    for (id, call) in [("guard", "shade_guard"), ("present", "shade_present")] {
+    for (id, call) in [("reduce", "shade_reduce"), ("guard", "shade_guard"), ("present", "shade_present")] {
         let wgsl_items = shader::program_items(&shader::vulkan_program(&GUARD, &[&guard_src], call)).map_err(|e| format!("{id}: {e}"))?;
         let wgsl = format!("{}\n{}", shader::join(&wgsl_items), shader::entry_wgsl(call));
         passes.push(json!({ "id": id, "wgsl": wgsl, "glsl": es_program(&GUARD, &[&guard_src], call) }));
@@ -186,10 +187,11 @@ pub fn build(root: &Path) -> Result<Vec<(String, String)>, String> {
     files.push((
         "guard.json".into(),
         pretty(&json!({
-            "format": 1,
-            "note": "The flash guard. Run `guard` into an 8 x 5 rgba8 target (nearest filtering, the previous state in iGuard at binding 2, the picture in iPicture at binding 1, iSamp linear at 3, iSampN nearest at 4), swap the two state targets, then run `present` to the screen. Uniform block of two vec4: iGuardP = (dt, dead band, rise per second, 0) with 0.04 and 0.15, or 0.02 and 0.05 in calm mode; iView = (width, height, aspect, 0).",
+            "format": 2,
+            "note": "The flash guard: every picture goes through all three passes, and an app that can't run them draws nothing. Run `reduce` into a 32 x 15 rgba8 target with the picture (at most 2048 x 1920) in iPicture, then `guard` into an 8 x 5 rgba8 target with that in iPicture and the previous state in iGuard, swap the two state targets, then `present` to the screen with the picture in iPicture and the new state in iGuard. iPicture is binding 1, iGuard 2, iSamp (linear) 3, iSampN (nearest) 4. Uniform block of two vec4: iGuardP = (dt, dead band, rise per second, 0) with 0.04 and 0.15, or 0.02 and 0.05 in calm mode; iView = (width, height, aspect, 0) of the picture. Keep the state when the picture's size changes; a new state is zeros. witty-visualizer-core's guard module reads this file and proves the passes before anything is drawn.",
             "target": { "width": 8, "height": 5, "format": "rgba8unorm" },
-            "limits": { "standard": { "deadBand": 0.04, "rise": 0.15 }, "calm": { "deadBand": 0.02, "rise": 0.05 } },
+            "reduced": { "width": 32, "height": 15, "format": "rgba8unorm" },
+            "limits": { "standard": { "deadBand": STANDARD.dead_band, "rise": STANDARD.rise }, "calm": { "deadBand": CALM.dead_band, "rise": CALM.rise } },
             "inputs": { "uniforms": { "binding": 0, "bytes": 32, "vec4": ["iGuardP", "iView"] } },
             "passes": passes,
         })),

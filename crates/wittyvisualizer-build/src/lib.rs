@@ -2,5 +2,6 @@
 //! the apps load into `dist/`. See `docs/RUST-PORT.md`.
 
 pub mod build;
-pub mod format;
 pub mod shader;
+/// The effect file format, which the apps check own effects with too.
+pub use witty_visualizer_core::effect_file as format;

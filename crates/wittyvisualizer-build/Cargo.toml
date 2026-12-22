@@ -11,11 +11,10 @@ unsafe_code = "forbid"
 
 [dependencies]
 naga = { version = "31", features = ["glsl-in", "wgsl-in", "wgsl-out", "glsl-out"] }
-serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
+witty-visualizer-core = { git = "https://github.com/wittywilla/WittyModule", rev = "86125d3c35e99d0511fd0cd207973772d66d908d" }
 
 [dev-dependencies]
-witty-visualizer-core = { git = "https://github.com/wittywilla/WittyModule", rev = "86125d3c35e99d0511fd0cd207973772d66d908d" }
 wgpu = { version = "31", default-features = false, features = ["std", "wgsl", "metal", "vulkan", "dx12", "gles"] }
 pollster = "0.4"
 png = "0.18"

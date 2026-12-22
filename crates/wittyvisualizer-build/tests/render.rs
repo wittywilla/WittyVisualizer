@@ -8,6 +8,8 @@
 
 use std::path::PathBuf;
 use wgpu::util::DeviceExt;
+use witty_visualizer_core::guard::{self, GuardFile, Language, PROOF_SIZE, Proof, REDUCED, TILES};
+use witty_visualizer_core::safety::{GUARD, GUARD_CALM, GuardLimits};
 use witty_visualizer_core::uniforms::Uniforms;
 
 const W: u32 = 512;
@@ -455,96 +457,186 @@ fn transitions_blend_between_two_effects() {
     }
 }
 
+/// The flash guard's three passes, run as an app runs them.
+struct Guard<'a> {
+    bench: &'a Bench<'a>,
+    layout: wgpu::BindGroupLayout,
+    passes: [wgpu::RenderPipeline; 3],
+    samplers: [wgpu::Sampler; 2],
+    size: (u32, u32),
+    picture: wgpu::Texture,
+    reduced: wgpu::Texture,
+    states: [wgpu::Texture; 2],
+    out: wgpu::Texture,
+    flip: usize,
+}
+
+impl<'a> Guard<'a> {
+    fn new(bench: &'a Bench<'a>, size: (u32, u32)) -> Self {
+        let g = bench.g;
+        let file = GuardFile::read(&dist("guard.json"), Language::Wgsl).expect("guard.json reads");
+        let layout = g.device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: None,
+            entries: &[
+                entry(
+                    0,
+                    wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: None },
+                ),
+                entry(1, tex_ty()),
+                entry(2, tex_ty()),
+                entry(3, wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering)),
+                entry(4, wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering)),
+            ],
+        });
+        let make = |(w, h)| texture(g, w, h, wgpu::TextureFormat::Rgba8Unorm);
+        Self {
+            passes: [&file.reduce, &file.guard, &file.present].map(|s| bench.pipeline(s, &layout)),
+            samplers: [sampler_of(g, true), sampler_of(g, false)],
+            picture: make(size),
+            reduced: make(REDUCED),
+            states: [make(TILES), make(TILES)],
+            out: make(size),
+            flip: 0,
+            bench,
+            layout,
+            size,
+        }
+    }
+
+    fn pass(&self, pipe: usize, block: &[u8], picture: &wgpu::Texture, state: &wgpu::Texture, to: &wgpu::Texture) {
+        let g = self.bench.g;
+        let buf = g.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: None,
+            contents: block,
+            usage: wgpu::BufferUsages::UNIFORM,
+        });
+        let [pv, sv, tv] = [picture, state, to].map(|t| t.create_view(&Default::default()));
+        let bind = g.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: None,
+            layout: &self.layout,
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: buf.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&pv) },
+                wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::TextureView(&sv) },
+                wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::Sampler(&self.samplers[0]) },
+                wgpu::BindGroupEntry { binding: 4, resource: wgpu::BindingResource::Sampler(&self.samplers[1]) },
+            ],
+        });
+        let mut enc = g.device.create_command_encoder(&Default::default());
+        {
+            let mut p = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: &tv,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store },
+                })],
+                ..Default::default()
+            });
+            p.set_pipeline(&self.passes[pipe]);
+            p.set_bind_group(0, &bind, &[]);
+            p.draw(0..3, 0..1);
+        }
+        g.queue.submit([enc.finish()]);
+    }
+
+    /// What the screen shows of a picture.
+    fn show(&mut self, px: &[u8], block: &[u8]) -> Vec<u8> {
+        let (w, h) = self.size;
+        self.bench.g.queue.write_texture(
+            self.picture.as_image_copy(),
+            px,
+            wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w * 4), rows_per_image: Some(h) },
+            wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
+        );
+        let (was, now) = (self.flip, 1 - self.flip);
+        self.pass(0, block, &self.picture, &self.states[was], &self.reduced);
+        self.pass(1, block, &self.reduced, &self.states[was], &self.states[now]);
+        self.pass(2, block, &self.picture, &self.states[now], &self.out);
+        self.flip = now;
+        read(self.bench.g, &self.out, w, h)
+    }
+}
+
+fn mean_light(px: &[u8]) -> f64 {
+    let light = |v: u8| (f64::from(v) / 255.0).powf(2.2);
+    mean(&px.chunks(4).map(|p| 0.2126 * light(p[0]) + 0.7152 * light(p[1]) + 0.0722 * light(p[2])).collect::<Vec<_>>())
+}
+
+/// The most the light swings within any third of a second (20 frames), once the memory has filled.
+fn worst_swing(light: &[f64]) -> f64 {
+    light[30..]
+        .windows(20)
+        .map(|w| w.iter().copied().fold(f64::MIN, f64::max) - w.iter().copied().fold(f64::MAX, f64::min))
+        .fold(0.0, f64::max)
+}
+
+// Shows `picture(frame, x, y)` for three seconds and gives the light that came out.
+fn strobe(bench: &Bench, limits: GuardLimits, size: (u32, u32), picture: impl Fn(usize, u32, u32) -> u8) -> Vec<f64> {
+    let mut guard = Guard::new(bench, size);
+    let block = guard::block(limits, 1.0 / 60.0, size.0, size.1);
+    (0..180)
+        .map(|frame| {
+            let px: Vec<u8> = (0..size.1)
+                .flat_map(|y| (0..size.0).map(move |x| (x, y)))
+                .flat_map(|(x, y)| {
+                    let v = picture(frame, x, y);
+                    [v, v, v, 255]
+                })
+                .collect();
+            mean_light(&guard.show(&px, &block))
+        })
+        .collect()
+}
+
 #[test]
 fn a_strobe_cannot_get_through_the_flash_guard() {
     let Some(g) = gpu() else { return };
-    let guard: serde_json::Value = serde_json::from_str(&dist("guard.json")).unwrap();
     let bench = Bench::new(&g);
-    let layout = g.device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-        label: None,
-        entries: &[
-            entry(0, wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: None }),
-            entry(1, tex_ty()),
-            entry(2, tex_ty()),
-            entry(3, wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering)),
-            entry(4, wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering)),
-        ],
-    });
-    let pass = |i: usize| bench.pipeline(guard["passes"][i]["wgsl"].as_str().unwrap(), &layout);
-    let (guard_pipe, present_pipe) = (pass(0), pass(1));
-    let (linear, nearest) = (sampler_of(&g, true), sampler_of(&g, false));
-    for calm in [false, true] {
-        let (dead, rise) = if calm { (0.02f32, 0.05f32) } else { (0.04, 0.15) };
-        let picture = texture(&g, 64, 36, wgpu::TextureFormat::Rgba8Unorm);
-        let states = [texture(&g, 8, 5, wgpu::TextureFormat::Rgba8Unorm), texture(&g, 8, 5, wgpu::TextureFormat::Rgba8Unorm)];
-        let out = texture(&g, 64, 36, wgpu::TextureFormat::Rgba8Unorm);
-        let (pv, ov) = (picture.create_view(&Default::default()), out.create_view(&Default::default()));
-        let sv: Vec<_> = states.iter().map(|t| t.create_view(&Default::default())).collect();
-        let mut values = Vec::new();
-        for frame in 0..180usize {
-            // Black and white, a frame each: the worst a picture could do.
-            let level = if frame % 2 == 0 { 255u8 } else { 0 };
-            let px: Vec<u8> = (0..64 * 36).flat_map(|_| [level, level, level, 255]).collect();
-            g.queue.write_texture(
-                picture.as_image_copy(),
-                &px,
-                wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(256), rows_per_image: Some(36) },
-                wgpu::Extent3d { width: 64, height: 36, depth_or_array_layers: 1 },
-            );
-            let buf = g.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: None,
-                contents: &f32s(&[1.0 / 60.0, dead, rise, 0.0, 64.0, 36.0, 64.0 / 36.0, 0.0]),
-                usage: wgpu::BufferUsages::UNIFORM,
-            });
-            let bind = |state: &wgpu::TextureView| {
-                g.device.create_bind_group(&wgpu::BindGroupDescriptor {
-                    label: None,
-                    layout: &layout,
-                    entries: &[
-                        wgpu::BindGroupEntry { binding: 0, resource: buf.as_entire_binding() },
-                        wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&pv) },
-                        wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::TextureView(state) },
-                        wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::Sampler(&linear) },
-                        wgpu::BindGroupEntry { binding: 4, resource: wgpu::BindingResource::Sampler(&nearest) },
-                    ],
-                })
-            };
-            let run = |pipe: &wgpu::RenderPipeline, from: &wgpu::TextureView, to: &wgpu::TextureView| {
-                let b = bind(from);
-                let mut enc = g.device.create_command_encoder(&Default::default());
-                {
-                    let mut p = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
-                        color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                            view: to,
-                            depth_slice: None,
-                            resolve_target: None,
-                            ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store },
-                        })],
-                        ..Default::default()
-                    });
-                    p.set_pipeline(pipe);
-                    p.set_bind_group(0, &b, &[]);
-                    p.draw(0..3, 0..1);
-                }
-                g.queue.submit([enc.finish()]);
-            };
-            run(&guard_pipe, &sv[frame % 2], &sv[(frame + 1) % 2]);
-            run(&present_pipe, &sv[(frame + 1) % 2], &ov);
-            let shown = read(&g, &out, 64, 36);
-            values.push(mean(&luma(&shown)));
-        }
-        // Within any third of a second (20 frames) the picture may swing by under 0.1 of
-        // the range, which is under what WCAG 2.3.1 counts as a flash. The shown values are
-        // as the screen shows them, so they're turned into light first.
-        let light: Vec<f64> = values.iter().map(|v| v.powf(2.2)).collect();
-        // Skip the first moments, while the memory is still filling.
-        let mut worst: f64 = 0.0;
-        for w in 30..light.len() - 20 {
-            let win = &light[w..w + 20];
-            let hi = win.iter().cloned().fold(f64::MIN, f64::max);
-            let lo = win.iter().cloned().fold(f64::MAX, f64::min);
-            worst = worst.max(hi - lo);
-        }
-        assert!(worst < 0.1, "a strobe swung {worst} of the light in a third of a second (calm {calm})");
+    for limits in [GUARD, GUARD_CALM] {
+        // Black and white, a frame each: the worst a picture could do.
+        let light = strobe(&bench, limits, (64, 36), |frame, _, _| if frame % 2 == 0 { 255 } else { 0 });
+        let worst = worst_swing(&light);
+        // Under 0.1 is under what WCAG 2.3.1 counts as a flash.
+        assert!(worst < 0.1, "a strobe swung {worst} of the light in a third of a second ({limits:?})");
     }
+}
+
+#[test]
+fn a_strobe_that_hides_from_the_samples_is_held_back_too() {
+    let Some(g) = gpu() else { return };
+    let bench = Bench::new(&g);
+    let size = (640u32, 360u32);
+    // Black at the middle of each of the 32 x 15 parts and at every old sample point, flashing everywhere else.
+    let hidden = |x: u32, y: u32| {
+        let near = |at: f32, n: f32, size: u32| {
+            let f = (at + 0.5) / size as f32 * n;
+            (f - f.floor() - 0.5).abs() < 0.12
+        };
+        near(x as f32, 32.0, size.0) && near(y as f32, 15.0, size.1)
+    };
+    let light = strobe(&bench, GUARD, size, |frame, x, y| if frame % 2 == 0 && !hidden(x, y) { 255 } else { 0 });
+    assert!(worst_swing(&light) < 0.1, "{}", worst_swing(&light));
+    // Every other pixel: half the light, and a fifth if the numbers were averaged in place of the light.
+    let light = strobe(&bench, GUARD, size, |frame, x, y| if frame % 2 == 0 && (x + y) % 2 == 0 { 255 } else { 0 });
+    assert!(worst_swing(&light) < 0.1, "{}", worst_swing(&light));
+}
+
+#[test]
+fn the_real_guard_gives_its_proof_and_one_that_lets_everything_through_does_not() {
+    let Some(g) = gpu() else { return };
+    let bench = Bench::new(&g);
+    let mut guard = Guard::new(&bench, PROOF_SIZE);
+    let mut proof = Proof::new();
+    while let Some(picture) = proof.picture() {
+        let shown = guard.show(&picture, &proof.block());
+        proof.shown(&shown).expect("the guard holds");
+    }
+    proof.finish().expect("the guard is proved");
+
+    let mut proof = Proof::new();
+    while let Some(picture) = proof.picture() {
+        let _ = proof.shown(&picture);
+    }
+    assert!(proof.finish().is_err());
 }
