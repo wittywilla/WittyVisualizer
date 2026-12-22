@@ -111,13 +111,6 @@ GNU Affero General Public License v3.0 (or later): see [LICENSE](LICENSE) and [N
 
 WittyVisualizer is part of the WittyMediaServer project: [server repository](https://github.com/wittywilla/WittyMediaServer), [wittymediaserver.com](https://wittymediaserver.com).
 
-
-## Releasing
-
-A version tag that matches `version` in `witty.json` makes a release (see WittyModule's `docs/RELEASING.md`). CI fails when code changed since the last tag and the version didn't.
-
-Licensed under AGPL-3.0-or-later: see [LICENSE](LICENSE) and [NOTICE](NOTICE).
-
 <!-- witty -->
 ## Releases
 
