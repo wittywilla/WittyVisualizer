@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "note": "Effects are data: paths here are relative to this file. An app puts lib, then the effect, then entry in front of its own pipeline. See docs/RUST-PORT.md.",
+  "note": "Effects are data: paths here are relative to this file. An app puts lib, then the effect, then entry in front of its own pipeline.",
   "maxCost": 40000,
   "inputs": {
     "uniforms": {

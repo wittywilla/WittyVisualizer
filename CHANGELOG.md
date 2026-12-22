@@ -17,7 +17,7 @@ What changed in WittyVisualizer, newest first. What changed before it had a repo
 
 - The TypeScript engine, the Qt half and the old web bundle are gone. What they decided lives in `witty-visualizer-core` (WittyModule): listening, the flash guard, the frame budget, the effect cycle, colour families, settings and the uniform block.
 - `web/` is the visualizer for a page (WebGL 2, with the core as WebAssembly), and `docs/EMBEDDING.md` says how the web app and the client mount it. `guard.json` is format 2, with a `reduce` pass before the other two. The effect file's checks moved from the build crate to `witty-visualizer-core::effect_file`.
-- `cargo run -p wittyvisualizer-build` writes `dist/`; CI checks that nothing changes. See `docs/RUST-PORT.md`.
+- `cargo run -p wittyvisualizer-build` writes `dist/`; CI checks that nothing changes.
 
 ## 0.5.0
 
