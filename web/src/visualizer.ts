@@ -4,12 +4,12 @@
 // Puts the visualizer in an element of the page. It brings the core (WebAssembly), the drawing, the listening and the
 // controls together; what to draw and when, and what every press does, the core says.
 
-import init, { Visualizer, checkEffect, checkShader, safeSettings, settingValues } from '../wasm/witty_visualizer.js'
+import init, { Visualizer, checkEffect, safeSettings, settingValues } from '../wasm/witty_visualizer.js'
 import { Controls, STYLE, type Command, type View } from './controls.js'
 import { Gl, type Source } from './gl.js'
 import { listenTo, type SoundOptions } from './listen.js'
 import { MOST_BYTES, tryEffect, type OwnStore } from './own.js'
-import { loadPack, type Pack } from './pack.js'
+import { loadPack, shippedFault, type Pack } from './pack.js'
 import { translator, type Translate, type Words } from './words.js'
 
 export type Place = 'panel' | 'full' | 'mini'
@@ -78,9 +78,9 @@ export async function mount(parent: HTMLElement, options: Options): Promise<Moun
   const files = options.files
   const [pack] = await Promise.all([options.pack ?? (files ? loadPack(files) : Promise.reject(new Error('The visualizer needs its files.'))), ready])
 
-  // A module's effect is held to what an added one is, before the graphics card sees it.
+  // The effects of the module's own package, before the graphics card sees them. One someone adds is checked in `add`.
   for (const e of pack.effects) {
-    const why = checkShader(e.glsl)
+    const why = shippedFault(e.glsl)
     if (why) throw new Error(`The visualizer's effect "${e.id}" can't be used: ${why}`)
   }
 
