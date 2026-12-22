@@ -3,6 +3,18 @@
 What changed in WittyVisualizer, newest first. What changed before it had a repository of its own is in the
 [WittyMediaServer changelog](https://github.com/wittywilla/WittyMediaServer/blob/master/CHANGELOG.md).
 
+## 0.6.0
+
+### What's new
+
+- **Made for WittyMediaServer 0.10.** Module API 7. The module now ships data only: the eighteen effects as shaders in WGSL and GLSL ES 3.0, the colour families, the four transitions and the flash guard. Every app (the Rust client and the server's web app) draws them itself, in its own visualizer slot. No module code runs in an app.
+- **The same look on every platform.** One source for every effect, translated to both shader languages by the build. Four effects that drew geometry (Lantern Knots, Warp Field, Ember Fountain, Horizon Run) are now drawn per pixel, so they may look slightly different.
+
+## Developer notes for 0.6.0
+
+- The TypeScript engine, the Qt half and the old web bundle are gone. What they decided lives in `witty-visualizer-core` (WittyModule): listening, the flash guard, the frame budget, the effect cycle, colour families, settings and the uniform block.
+- `cargo run -p wittyvisualizer-build` writes `dist/`; CI checks that nothing changes. See `docs/RUST-PORT.md`.
+
 ## 0.5.0
 
 ### What's new

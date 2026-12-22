@@ -1,0 +1,322 @@
+{
+  "format": 1,
+  "note": "Effects are data: paths here are relative to this file. An app puts lib, then the effect, then entry in front of its own pipeline. See docs/RUST-PORT.md.",
+  "maxCost": 40000,
+  "inputs": {
+    "uniforms": {
+      "binding": 0,
+      "bytes": 208,
+      "layout": "std140",
+      "vec4": [
+        "iTimes",
+        "iBands",
+        "iStyle",
+        "iView",
+        "iPalA",
+        "iPalB",
+        "iPalC",
+        "iPalD",
+        "iBeats",
+        "iParams[4]"
+      ]
+    },
+    "iAudio": {
+      "binding": 1,
+      "width": 512,
+      "height": 68,
+      "format": "r8unorm",
+      "filter": "linear",
+      "rows": "0 spectrum, 1 left wave, 2 right wave, 3 peaks, 4..67 history newest first"
+    },
+    "iPrev": {
+      "binding": 2,
+      "format": "rgba8unorm",
+      "only": "effects with feedback"
+    },
+    "iSamp": {
+      "binding": 3,
+      "filter": "linear",
+      "address": "clamp"
+    }
+  },
+  "lib": {
+    "wgsl": "../lib/lib.wgsl",
+    "glsl": "../lib/lib.glsl"
+  },
+  "entry": {
+    "wgsl": "entry.wgsl",
+    "glsl": "entry.glsl",
+    "vertex": "vertex.glsl"
+  },
+  "effects": [
+    {
+      "id": "rings",
+      "name": "Aurora Rings",
+      "description": "Glowing rings that swell with the bass and ripple outward in the colours of the theme. Slow and soft.",
+      "tags": [
+        "calm",
+        "rings"
+      ],
+      "cost": 2,
+      "motion": "gentle",
+      "feedback": false,
+      "params": [],
+      "wgsl": "rings.wgsl",
+      "glsl": "rings.glsl"
+    },
+    {
+      "id": "cascade",
+      "name": "Cascade",
+      "description": "A waterfall of sound: a second of the music laid out in light, mirrored from the middle and falling toward you.",
+      "tags": [
+        "spectrum",
+        "waterfall"
+      ],
+      "cost": 1,
+      "motion": "gentle",
+      "feedback": false,
+      "params": [],
+      "wgsl": "cascade.wgsl",
+      "glsl": "cascade.glsl"
+    },
+    {
+      "id": "embers",
+      "name": "Ember Fountain",
+      "description": "Thousands of sparks. A steady fountain rises from below, and every beat throws a fresh burst into the air.",
+      "tags": [
+        "particles"
+      ],
+      "cost": 2,
+      "motion": "lively",
+      "feedback": true,
+      "params": [],
+      "wgsl": "embers.wgsl",
+      "glsl": "embers.glsl"
+    },
+    {
+      "id": "juliabloom",
+      "name": "Fractal Bloom",
+      "description": "A Julia fractal whose shape is steered by the music, opening and folding like a flower on a slow orbit.",
+      "tags": [
+        "fractal"
+      ],
+      "cost": 2,
+      "motion": "gentle",
+      "feedback": false,
+      "params": [],
+      "wgsl": "juliabloom.wgsl",
+      "glsl": "juliabloom.glsl"
+    },
+    {
+      "id": "hearth",
+      "name": "Hearth",
+      "description": "A pixel fire in the old demo style, fed from below by the music: bass burns in the middle, and the highs at the edges.",
+      "tags": [
+        "fire",
+        "feedback",
+        "classic"
+      ],
+      "cost": 1,
+      "motion": "gentle",
+      "feedback": true,
+      "params": [],
+      "wgsl": "hearth.wgsl",
+      "glsl": "hearth.glsl"
+    },
+    {
+      "id": "horizon",
+      "name": "Horizon Run",
+      "description": "A wireframe landscape made of the last second of sound: what you hear is at your feet, and the past rolls away to a banded sun.",
+      "tags": [
+        "spectrum",
+        "3d",
+        "classic"
+      ],
+      "cost": 3,
+      "motion": "lively",
+      "feedback": false,
+      "params": [],
+      "wgsl": "horizon.wgsl",
+      "glsl": "horizon.glsl"
+    },
+    {
+      "id": "inkdrift",
+      "name": "Ink Drift",
+      "description": "Each picture is made from the last, pulled inward and stirred, so a ring of sound leaves trails of ink that curl away.",
+      "tags": [
+        "feedback",
+        "warp",
+        "classic"
+      ],
+      "cost": 2,
+      "motion": "gentle",
+      "feedback": true,
+      "params": [],
+      "wgsl": "inkdrift.wgsl",
+      "glsl": "inkdrift.glsl"
+    },
+    {
+      "id": "lissajous",
+      "name": "Lantern Knots",
+      "description": "Left against right: the stereo image drawn as a looping line of light that knots and opens with the mix.",
+      "tags": [
+        "scope",
+        "stereo"
+      ],
+      "cost": 2,
+      "motion": "gentle",
+      "feedback": true,
+      "params": [],
+      "wgsl": "lissajous.wgsl",
+      "glsl": "lissajous.glsl"
+    },
+    {
+      "id": "lavalamp",
+      "name": "Lava Lamp",
+      "description": "Soft blobs that swell, merge and split as they drift, lit from below. Slow and easy on the eye.",
+      "tags": [
+        "metaballs",
+        "calm"
+      ],
+      "cost": 2,
+      "motion": "gentle",
+      "feedback": false,
+      "params": [],
+      "wgsl": "lavalamp.wgsl",
+      "glsl": "lavalamp.glsl"
+    },
+    {
+      "id": "molten",
+      "name": "Molten Glass",
+      "description": "Sine plasma with a glassy sheen. Bass swells the folds, and the colours roll through it.",
+      "tags": [
+        "plasma",
+        "classic"
+      ],
+      "cost": 1,
+      "motion": "gentle",
+      "feedback": false,
+      "params": [],
+      "wgsl": "molten.wgsl",
+      "glsl": "molten.glsl"
+    },
+    {
+      "id": "aurora",
+      "name": "Northern Veil",
+      "description": "Curtains of light moving over a starry sky, brightening with the mids. The gentlest of the set.",
+      "tags": [
+        "calm",
+        "sky"
+      ],
+      "cost": 3,
+      "motion": "gentle",
+      "feedback": false,
+      "params": [],
+      "wgsl": "aurora.wgsl",
+      "glsl": "aurora.glsl"
+    },
+    {
+      "id": "phosphor",
+      "name": "Phosphor Trace",
+      "description": "An oscilloscope: the sound's own shape drawn by a glowing beam, left and right, on a lab screen that holds its afterglow.",
+      "tags": [
+        "scope",
+        "classic"
+      ],
+      "cost": 1,
+      "motion": "gentle",
+      "feedback": true,
+      "params": [],
+      "wgsl": "phosphor.wgsl",
+      "glsl": "phosphor.glsl"
+    },
+    {
+      "id": "prism",
+      "name": "Prism Wheel",
+      "description": "A kaleidoscope: shards of colour folded into a wheel that gains and loses sides as the song moves on.",
+      "tags": [
+        "kaleidoscope"
+      ],
+      "cost": 2,
+      "motion": "lively",
+      "feedback": true,
+      "params": [],
+      "wgsl": "prism.wgsl",
+      "glsl": "prism.glsl"
+    },
+    {
+      "id": "ripple",
+      "name": "Ripple Tank",
+      "description": "A pool of water seen from above. Each beat is a drop that sends rings across it, and they bend the light on the bottom.",
+      "tags": [
+        "water",
+        "calm"
+      ],
+      "cost": 3,
+      "motion": "gentle",
+      "feedback": false,
+      "params": [],
+      "wgsl": "ripple.wgsl",
+      "glsl": "ripple.glsl"
+    },
+    {
+      "id": "skyline",
+      "name": "Skyline",
+      "description": "The classic spectrum: stacks of lights rising with each note, with falling caps and a wet reflection.",
+      "tags": [
+        "spectrum",
+        "classic"
+      ],
+      "cost": 1,
+      "motion": "gentle",
+      "feedback": false,
+      "params": [],
+      "wgsl": "skyline.wgsl",
+      "glsl": "skyline.glsl"
+    },
+    {
+      "id": "sundial",
+      "name": "Sun Dial",
+      "description": "The spectrum wrapped around a disc of light: every note a ray, mirrored into a slowly turning flower.",
+      "tags": [
+        "spectrum",
+        "radial"
+      ],
+      "cost": 1,
+      "motion": "gentle",
+      "feedback": false,
+      "params": [],
+      "wgsl": "sundial.wgsl",
+      "glsl": "sundial.glsl"
+    },
+    {
+      "id": "warpstars",
+      "name": "Warp Field",
+      "description": "A starfield in three dimensions. The stars stretch into streaks when the bass pushes, and turn slowly around you.",
+      "tags": [
+        "starfield",
+        "classic"
+      ],
+      "cost": 2,
+      "motion": "lively",
+      "feedback": true,
+      "params": [],
+      "wgsl": "warpstars.wgsl",
+      "glsl": "warpstars.glsl"
+    },
+    {
+      "id": "wormhole",
+      "name": "Wormhole",
+      "description": "Falling down a twisting tunnel whose walls carry the music: what you hear now is at the mouth, and what you just heard is deep inside.",
+      "tags": [
+        "tunnel"
+      ],
+      "cost": 1,
+      "motion": "lively",
+      "feedback": false,
+      "params": [],
+      "wgsl": "wormhole.wgsl",
+      "glsl": "wormhole.glsl"
+    }
+  ]
+}
