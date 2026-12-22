@@ -48,7 +48,7 @@ It runs entirely on your device, with no work for the server, and no module code
 Colours move with the beat through eight families. Effects change by a fade, a dissolve, an iris or a sweep.
 Calm mode leaves out the lively ones.
 
-Effects draw at whatever resolution holds the frame rate, down to a quarter of the pixels, and only then drop to 30 frames a second. The loop stops when the tab is hidden, the canvas is off screen or it's turned off. Where a browser has no WebGL 2, a plain canvas draws instead.
+Effects draw at whatever resolution holds the frame rate, down to a quarter of the pixels, and only then drop to 30 frames a second. The loop stops when the tab is hidden, the canvas is off screen or it's turned off. The flash guard has to prove itself on the graphics card first, so where a browser has no WebGL 2 nothing is drawn, and a note says why.
 
 Every control is named, and everything works from a keyboard, a remote or a game controller.
 
@@ -61,6 +61,7 @@ Flashing can harm people with photosensitive epilepsy, so:
 - **It's off until someone turns it on,** after a notice the first time, and it never starts on its own.
 - **Calm mode** is the default when the system asks for reduced motion: slower, softer, gentle effects only.
 - **A flash guard sits in the last step of drawing,** where no effect can get around it, including ones people write.
+  It sees every pixel, and nothing is drawn until it has held back a strobe on your own graphics card.
   For each of 40 tiles of the screen it remembers how dark that tile has lately been, allows only a small step above that,
   and lets the memory itself climb slowly. So any swing within a third of a second is under 0.1 of relative
   luminance, which is the size below which WCAG 2.3.1 doesn't count it as a flash at all. Saturated red counts for more, as

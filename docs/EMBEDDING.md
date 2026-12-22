@@ -1,0 +1,241 @@
+# Putting the visualizer in an app
+
+The module ships data. An app draws it, and everything it has to decide comes from one place, [`witty-visualizer-core`](https://github.com/wittywilla/WittyModule): which effect, when a frame is due, the controls and where each stands, what a key does, what a screen reader says. So the web app and the native client show the same bar, the same list and the same notice, and answer the same keys.
+
+| | Web app | Native client |
+|---|---|---|
+| Core | `crates/witty-visualizer-wasm` (WebAssembly) | the crate itself |
+| Drawing | `web/` here: WebGL 2 | `witty-visualizer` in the client: wgpu |
+| Controls | `web/`: elements of the page, from `look::View` | the client's scene, from `look::View` |
+| What the app writes | about thirty lines | the drawing of a `View`, and the calls below |
+
+## What holds everywhere
+
+- **Fail closed.** Nothing is drawn until the flash guard's three passes ran a strobe on this very graphics card and what came out was judged (`guard::Proof`). Without that proof `Session::tick` gives no `Plan`, so there is nothing to draw. The same goes for a guard file that isn't right, a pass that doesn't compile, a graphics context that went away. A card says so in the picture's place; the music goes on.
+- **The notice comes first.** The first time someone turns it on, the note about moving lights is all there is until they answer it.
+- **It stops.** Off, hidden, scrolled away, stopped, or ten seconds after a pause: no frame is made and no sound is read.
+- **It never touches the sound.** It listens to a copy and connects it to nothing.
+
+## The web app
+
+### Build
+
+`web/` is a TypeScript package with no dependencies of its own. It is built the way the app's frame is:
+
+```sh
+cd web && npm ci && npm run build   # wasm/ and dist/; WITTY_MODULE=<checkout> uses that WittyModule
+```
+
+`npm run build` needs Rust with the `wasm32-unknown-unknown` target and `wasm-bindgen-cli` at the version in WittyModule's `Cargo.lock`. The app takes `web/dist` and `web/wasm`, side by side, from the commit it pins (a script such as its `scripts/frame-wasm.mjs`), or names the folder in `package.json` as `"@wittywilla/wittyvisualizer": "file:…/WittyVisualizer/web"`. Vite finds the `.wasm` by itself. The page's policy needs `'wasm-unsafe-eval'` for scripts, which it has. Load the package with `import()` when someone first turns the visualizer on.
+
+### Mount
+
+In `src/app/music`, a component that fills the place of the cover (or all of Now playing):
+
+```tsx
+import { useEffect, useRef } from 'react'
+import type { Mounted } from '@wittywilla/wittyvisualizer'
+import { BASE } from '../api/http'
+
+const FILES = `${BASE}/modules/wittyvisualizer/files/`
+
+export function Visualizer({ engine, paused, person, settings, save, off }: Props) {
+  const place = useRef<HTMLDivElement>(null)
+  const shown = useRef<Mounted | null>(null)
+  useEffect(() => {
+    let gone = false
+    void import('@wittywilla/wittyvisualizer').then(async (v) => {
+      const mounted = await v.mount(place.current!, {
+        files: async (path) => {
+          const r = await fetch(FILES + path, { credentials: 'include' })
+          if (!r.ok) throw new Error(`${path}: ${r.status}`)
+          return r.text()
+        },
+        media: () => engine.media.current,             // the element that plays now
+        mayRoute: !/iP(hone|ad|od)/.test(navigator.userAgent),
+        settings, save,                                 // see below
+        own: v.deviceStore(person),                     // effects of someone's own, on this device
+        translate: (key, args) => t(key, args),
+        showKeys: !document.documentElement.classList.contains('tv-mode'),
+        keys: () => !document.querySelector('[aria-modal="true"]:not(.mu-full)'),
+        onClosed: off,
+      })
+      if (gone) mounted.unmount()
+      else { shown.current = mounted; mounted.setPlayback(paused ? 'paused' : 'playing') }
+    }).catch(off)                                       // its files can't be had: say so where the app says such things
+    return () => { gone = true; shown.current?.unmount(); shown.current = null }
+  }, [])
+  useEffect(() => shown.current?.setPlayback(paused ? 'paused' : 'playing'), [paused])
+  return <div ref={place} className="mu-viz" />
+}
+```
+
+`place` needs a size: the visualizer fills it. `media` may give another element from song to song; it is asked twice a second.
+
+- **The button** that turns it on is the player's: `PLAYER_ICON` is its icon (24 x 24), "Turn the visualizer on" and "Turn the visualizer off" are its names, and `aria-pressed` says which. **V** does the same: while it is mounted it takes V itself, so the player only handles V while it isn't.
+- **Full screen**: without `onPlace` the element goes full screen by itself (and covers the page where a browser has no full screen for elements). An app with a full screen of its own gives `onPlace(place)`, moves the element, and then calls `mounted.setPlace(place)`.
+- **Small**: mount with `place: 'mini'` in a thumbnail. It draws at 20 frames a second at most, and is one button, which asks for `full`.
+- **Keys** are taken at the window before the player sees them. One that is the visualizer's is stopped (`defaultPrevented`); any other goes on to the player. In the panel the arrows and letters stay the player's until the visualizer has the focus.
+- **A remote** needs nothing: its keys are keys. **A game controller**: `tv.ts` already turns it into keys; to have the shoulders change effects and X mark a favourite, offer each press first with `mounted.pad(button)`, and go on only if it says false.
+- **The theme** is read from the variables themes set (`--accent`, `--accent-fg`, `--accent-text`, `--bg-2`, `--bg-3`, `--fg`, `--fg-2`, `--border-strong`, `--danger`), and seen again when the page's root changes `class`, `style`, `data-theme`, `dir` or `lang`. If a theme comes any other way, call `mounted.themeChanged()`.
+- **Words** are the English text, as in the app's own `t`, with `{names}` in it. Effects' names and descriptions go through it too.
+
+### How it hears the music
+
+| Browser | How |
+|---|---|
+| Chromium | A copy of what the element plays (`captureStream`). Nothing changes for the element. |
+| Others | Only with `mayRoute`: the element's sound goes through Web Audio, and from there out as before. An element that was routed stays routed, so this is the app's to allow. Leave it off on iPhones and iPads, where a page in the background would fall silent. |
+| An app with a sound graph | `node: () => theNode`: a copy is taken from it. It wins over `media`. |
+| None of these, or music from another address | A pattern moves, and the bar says why. |
+
+If the browser wants a press first, a button at the top says so.
+
+### Settings
+
+`settings` is one object with everything that was kept, and `save` gets two parts:
+
+```ts
+const kept = await getModuleSettings(http, 'wittyvisualizer', query)          // the values of settings.json
+const ui = (await getMyUi(http)).document.visualizerPlayer                    // { on, notice, favourites }
+const settings = { ...kept.values, ...ui }
+
+const save = ({ module, player }: Saved) => {
+  void saveModuleSettings(http, 'wittyvisualizer', { values: module }, { scope: 'person' })
+  void keepMyUi({ visualizerPlayer: player })                                 // read, change this key, write
+}
+```
+
+Wait a moment before sending: a slider that is dragged calls `save` for every step. Anything missing or wrong becomes the default, and `notice` is false by default, so losing it shows the notice again. When they change on the settings page, call `mounted.setSettings(settings)`.
+
+## The native client
+
+`witty-visualizer` (data, session, gpu) and `witty-client/src/visualizer.rs` keep their shape; the session and every decision move to the core.
+
+### 1. The files
+
+`Pack::load` keeps the shaders. The names, colours and the guard go to the core:
+
+```rust
+use witty_visualizer_core::{guard::{GuardFile, Language}, session::Catalogue};
+
+let catalogue = Catalogue::read(&effects_json, &transitions_json, &palettes_json)?;
+let guard = GuardFile::read(&guard_json, Language::Wgsl)?; // reduce, guard, present
+```
+
+`GuardFile` is format 2 of `guard.json`, with one pass more than before. An effect whose WGSL doesn't pass naga must not be in the catalogue either, as a plan names an effect by its place in it: take it out of both.
+
+### 2. The drawing
+
+`Plan` is the core's now (`session::Plan`), field for field the client's old one. In `gpu.rs`:
+
+- Make three guard pipelines, all with the guard's layout: the uniform block at 0, a picture at 1 (`iPicture`), the memory at 2 (`iGuard`), a linear sampler at 3, a nearest one at 4.
+- After the effect (and the transition), in this order, with `guard::block(plan.guard, plan.dt, w, h)` as the block:
+
+| Pass | Binding 1 | Binding 2 | Into |
+|---|---|---|---|
+| `reduce` | the picture | the memory of the last frame | a target of `guard::REDUCED`, rgba8 |
+| `guard` | the reduced picture | the memory of the last frame | the other memory, `guard::TILES`, rgba8 |
+| `present` | the picture | the memory just written | what is shown |
+
+- Keep the reduced target and the two memories apart from `Targets`: a new size must not empty them, or a resize would be a way past the guard.
+- Draw at `session.picture_size(width, height)`, which is never larger than `reduce` can see all of.
+- Before the first frame, and after the device was lost, run the proof with memories of zeros, reading back what `present` gives, and clear them again:
+
+```rust
+let mut proof = Proof::new();
+let proved = loop {
+    let Some(picture) = proof.picture() else { break proof.finish() };
+    let shown = self.guarded(&picture, proof.block(), guard::PROOF_SIZE); // the three passes, read back as rgba
+    if let Err(fault) = proof.shown(&shown) { break Err(fault) }
+};
+stage.session_mut().set_guard(proved);
+```
+
+A pipeline that can't be made is `set_guard(Err(GuardFault(why)))`; a lost device is `lose_guard()`.
+
+### 3. The showing
+
+`Show` holds a `Stage` in place of its session:
+
+```rust
+let start = Start { device_calm: reduce_motion, software, place: Place::Panel, seed };
+let mut stage = Stage::new(Session::new(catalogue, settings, &start), Can { own_effects: true, keys: !television, ..Can::default() });
+stage.session_mut().listen(Source::Tap(tap.clone())); // the Follower writes into it; Source::Pattern(why) if it can't
+
+// On every wake:
+stage.session_mut().set_playback(playback);           // only when it changed
+stage.session_mut().set_visible(window_shows_it);     // only when it changed
+stage.tick(now);
+if let Some(plan) = stage.draw(now) { renderer.draw(&plan, …) }
+let due = stage.session().next_frame_in();            // None: don't wake for frames
+if stage.revision() != drawn { /* build the scene again */ }
+```
+
+`session_mut` counts as a change of the controls, so call it only when something did change. While the controls show and nothing draws no frames are due: wake once for `CONTROLS_FOR` after the last press. `stage.set_drawn` gives the readout the size and the renderer's name twice a second.
+
+Where there is no graphics card at all there can be no proof. The plain bars (`skyline`) aren't an effect and don't come from a `Plan`; there the client goes on drawing them without a `Stage`.
+
+### 4. The controls
+
+`stage.view(&measure)` gives a `look::View` in the scene's units, for the `Frame` given with `set_frame` (its `unit` is the size of body text). `measure` is `witty-text`'s width of a line. Draw each node's marks in order:
+
+| Core | Scene |
+|---|---|
+| `Mark::Box` | a filled rounded rectangle, with a border of a sixteenth of a unit inside its edge if `line` is set |
+| `Mark::Text` | text in its box: `size`, 600 if `bold`, `align`, at most `lines` lines of 1.35 times the size, in the middle of the height, an ellipsis at the end |
+| `Mark::Icon` | `BezPath::from_svg(icon.path)` in a 24 x 24 box scaled to `rect`, filled |
+| `Tone` | `Tone::fixed()` if it has one, else the theme: `Surface` second background, `Card` third, `Line` the strong border, `Text` and `TextSoft` the text and the quieter one, `Accent`, `OnAccent`, `AccentText`, `Danger` |
+| `Area::Controls` | drawn while `view.controls`, with `look::FADE` seconds to fade (none with less motion); for the screen reader always |
+| `Area::Body` | clipped to `sheet.body` and moved by `View::on_screen(node, stage.scroll())` |
+| `role`, `label`, `value`, `checked`, `expanded`, `range`, `disabled` | the access node of the same kind; a `Slider`'s command takes the value it is set to |
+| `view.focus` | a ring `look::FOCUS_RING` outside `rect`, with `radius` as its corners |
+
+`words.key` and `words.args` go through the client's translations; `words.text()` is the English.
+
+Then hand everything back, with the same clock:
+
+```rust
+if stage.key(key, within, now, &measure) { return Handled }     // Key::named("ArrowLeft"), Key::pad(button)
+stage.pointer(now);                                             // the mouse moved, a finger touched
+if let Some(node) = view.at(x, y, stage.scroll()) { if let Some(c) = node.command.clone() { stage.act(&c, now) } }
+stage.scroll_by(delta, &measure);                               // a wheel or a drag over the sheet
+stage.focused(Some(&node.key), now);                            // the screen reader moved
+
+for ask in stage.take_asks() {
+    match ask {
+        Ask::Save { settings } => save(module_setting_values(&settings), settings.player_values()),
+        Ask::Place { place } => { move_it(place); stage.set_place(place, now) }
+        Ask::Closed => close(),
+        Ask::AllowSound => {}                                   // never asked with a tap
+        Ask::PickEffect => pick_a_file(),
+        Ask::ForgetEffect { id, index } => forget(id, index),
+    }
+}
+for words in stage.take_said() { announce(words) }              // politely
+```
+
+A drag on a slider is `Command::Set { setting, value }` with the value under the pointer, from `range` and the node's `rect`.
+
+### 5. Effects of someone's own
+
+`effect_file::parse_effect(&text, false)` checks the file (16 KB at most, no preprocessor, no loops without an end, a limit on the work for each pixel). Effects are written in GLSL, so the client turns it into WGSL as the module's build does, with naga (its `glsl-in`), and then tries it: make its pipeline inside an error scope, draw a few frames at 256 x 256 into a texture nobody sees, and give up on one that takes longer than 30 ms a frame. Only then `stage.effect_added(file.meta(), true, now)`, which gives the place its shader goes in the client's own list. If anything goes wrong, `stage.effect_refused(why, now)`. Keep the file for this person on this device, and check and try it again at every start (`effect_added(meta, false, now)`). It draws through the flash guard like all the others.
+
+## Keys
+
+| Key | Remote | Controller | Does |
+|---|---|---|---|
+| ← → | left, right | D-pad | the effect before and after; on the controls, moves between them |
+| ↑ ↓ | up, down | D-pad | reaches the controls, and gives the arrows back |
+| Enter | OK | A | presses what has the focus |
+| Esc | Back | B | closes a sheet, then leaves full screen |
+| P, N | | LB, RB | the effect before and after |
+| R | | Y | random order |
+| S | | X | marks a favourite |
+| F | | Start | full screen |
+| + − | | | how strongly it reacts |
+| V | | | off |
+
+## What nobody has tried yet
+
+This was compiled, not run: no browser and no graphics card has drawn with `web/` or proved the three-pass guard. The tests are written: `cargo test` here (the guard on a real card) and in the core, and `npm test` in `web/`.

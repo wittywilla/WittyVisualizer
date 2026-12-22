@@ -1,6 +1,6 @@
 # Drawing the effects in an app
 
-WittyVisualizer ships data; an app owns the drawing, the keys and the controls. Everything below is in `dist/`, listed by `dist/effects/effects.json`.
+WittyVisualizer ships data; an app draws it. The controls, the keys and every decision are in `witty-visualizer-core`, and `web/` has it ready for a page: see [Putting the visualizer in an app](https://github.com/wittywilla/WittyVisualizer/blob/HEAD/docs/EMBEDDING.md). Everything below is in `dist/`, listed by `dist/effects/effects.json`.
 
 ## One effect
 
@@ -20,8 +20,16 @@ In WebGL 2 the names are the bindings: the block `Frame`, and the samplers `iAud
 
 ## Changing effects, and the flash guard
 
-`dist/transitions.json` holds the four transitions (dissolve, fade, iris, sweep): a pass over two pictures. `dist/guard.json` holds the flash guard's two passes: every picture goes through `guard` then `present` on its way to the screen, whatever the effect is. Their notes say what to bind.
+`dist/transitions.json` holds the four transitions (dissolve, fade, iris, sweep): a pass over two pictures. `dist/guard.json` holds the flash guard's three passes. Every picture goes through them on its way to the screen, whatever the effect is:
+
+| Pass | Reads | Writes |
+|---|---|---|
+| `reduce` | the picture, every pixel | 32 x 15: the average light of each part |
+| `guard` | that, and the memory of the last frame | 8 x 5: the new memory, and how far each tile is held back |
+| `present` | the picture and the new memory | the screen |
+
+The picture may be 2048 x 1920 at most, so that `reduce` sees all of it. Keep the memory when the picture changes size. Before the first frame, run `guard::Proof` of the core through the passes: without the proof it gives, the core hands out nothing to draw.
 
 ## Effects of your own
 
-An effect is one file: see [Writing effects](Writing-effects.md). The build crate's `format` module checks it: `wittyvisualizer_build::format::parse_effect`.
+An effect is one file: see [Writing effects](Writing-effects.md). The core checks it: `witty_visualizer_core::effect_file::parse_effect`.
