@@ -3,6 +3,24 @@
 What changed in WittyVisualizer, newest first. What changed before it had a repository of its own is in the
 [WittyMediaServer changelog](https://github.com/wittywilla/WittyMediaServer/blob/master/CHANGELOG.md).
 
+## 0.6.0
+
+### What's new
+
+- **Made for WittyMediaServer 0.10.** Module API 7. The module now ships data only: the eighteen effects as shaders in WGSL and GLSL ES 3.0, the colour families, the four transitions and the flash guard. Every app (the Rust client and the server's web app) draws them itself, in its own visualizer slot. No module code runs in an app.
+- **The same look on every platform.** One source for every effect, translated to both shader languages by the build. Four effects that drew geometry (Lantern Knots, Warp Field, Ember Fountain, Horizon Run) are now drawn per pixel, so they may look slightly different.
+- **The same controls everywhere.** The bar, the list of effects, the settings, the notice about moving lights, and what every key, remote and controller button does are the same in the web app and in the native apps.
+- **A stricter flash guard.** It now sees every pixel of the picture, so a flash can't hide in a fine pattern. It proves itself on your graphics card before anything is shown; where it can't, nothing is drawn.
+- **A page of still pictures.** The module has a view that shows one still picture of each effect, silent and without movement.
+- **Your own effects in the web app.** A file is checked, tried where it can do no harm, and kept on your device.
+
+## Developer notes for 0.6.0
+
+- Built with Rust 1.100.1 and WittyMediaSDK `757b9e3`.
+- The TypeScript engine, the Qt half and the old web bundle are gone. What they decided lives in `witty-visualizer-core` (WittyMediaSDK): listening, the flash guard, the frame budget, the effect cycle, colour families, settings and the uniform block.
+- `web/` is the visualizer for a page (WebGL 2, with the core as WebAssembly), and `docs/EMBEDDING.md` says how the web app and the client mount it. The flash guard has a `reduce` pass before the other two and is compiled into the core, so no file of the module's can change it. The effect file's checks moved from the build crate to `witty-visualizer-core::effect_file`.
+- `cargo run -p wittyvisualizer-build` writes `dist/`; CI checks that nothing changes.
+
 ## 0.5.0
 
 ### What's new

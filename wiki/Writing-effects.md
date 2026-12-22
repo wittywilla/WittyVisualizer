@@ -1,6 +1,6 @@
 # Writing effects
 
-An effect is one text file: a description in a comment, then a shader. It's valid GLSL, so a code editor colours it.
+An effect is one text file: a description in a comment, then a shader. It's valid GLSL, so a code editor colours it. The build turns it into WGSL and GLSL ES 3.0 for the apps.
 
 ```glsl
 /*wittyvisualizer
@@ -41,7 +41,7 @@ vec4 effect(vec2 uv) {
 | `time`, `flow`, `dt` | Seconds; seconds that run faster with the music, so motion follows it; seconds since the last frame |
 | `bass`, `mid`, `treble`, `level` | 0 to 1, each following its own loudness |
 | `beat`, `beatCount` | 1 at a beat and falling away; how many so far |
-| `iBeats` | Seconds since the last four beats, as a `vec4` |
+| `iBeats` | Seconds since the last four beats, as a `vec4` (60 when there is none) |
 | `spectrum(x)`, `peak(x)` | 0 to 1 across low to high notes; the same with slowly falling peaks |
 | `history(x, age)` | The spectrum as it was: age 0 is now, age 1 about a second ago |
 | `wave(x)`, `waveL(x)`, `waveR(x)` | The sound's shape, -1 to 1 |
@@ -62,12 +62,12 @@ A file you add is untrusted, so it's held to a small part of GLSL, and it's refu
 - No `#` directives, arrays, structs, `while`, `do`, `switch`, or textures except through the helpers.
 - Loops look like `for (int i = 0; i < 16; i++) { ... }` with plain numbers, run at most 64 times, and have a `{ }` body.
 - The worst case for one pixel has to be under 40,000 steps, counting loops within loops and calls within calls.
-- Up to 16 KB, plain ASCII. Up to 8 effects, kept on that device.
+- Up to 16 KB, plain ASCII. Up to 32 effects, kept on that device.
 
-It's then compiled and drawn small in a throwaway graphics context, and refused if it won't compile or is far too slow. While running,
+It's then compiled by the app and drawn small in a throwaway graphics context, and refused if it won't compile or is far too slow. While running,
 one that upsets the graphics driver or stays far too slow is taken off the list.
 
 Whatever you write goes through the flash guard, so a flash you draw won't reach the screen as a flash.
 
-Built-in effects can also draw geometry (`#ifdef WV_QUAD`, as in `effects/embers.glsl`), up to 8192 quads. That isn't open to
-added effects, as a vertex shader is much harder to bound.
+An effect is one full-screen picture: there is no geometry. Draw lines and sparks by looking, for each pixel, at the few that are near it (see `src/effects/embers.glsl`).
+`own` is taken: it can't be an effect's id.
