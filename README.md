@@ -118,6 +118,13 @@ A version tag that matches `version` in `witty.json` makes a release (see WittyM
 
 Licensed under AGPL-3.0-or-later: see [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
+<!-- witty -->
+## Releases
+
+A `v<version>` tag that matches `witty.json` builds the packages, signs them and publishes a release
+(`.github/workflows/release.yml`). The *withdraw* workflow on the *Actions* tab takes a version back.
+<!-- /witty -->
+
 ## Legal
 
 WittyVisualizer is an independent open-source project. It isn't associated with, sponsored by or
