@@ -68,7 +68,7 @@ test('with the proof, only the guard draws on the canvas', () => {
   assert.equal(gl.prove(c, SIZES), null)
   assert.deepEqual(toCanvas, [], 'the proof is drawn out of sight')
   assert.deepEqual(gl.draw(c, effects, 100, 50), [100, 50])
-  assert.deepEqual(toCanvas, ['pass present'])
+  assert.deepEqual(toCanvas, ['pass vertexpass present'])
 })
 
 test('a guard that is not proved, or can not be made, draws nothing', () => {
