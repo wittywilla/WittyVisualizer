@@ -140,6 +140,8 @@ The module's view (`dist/index.html`) shows one still picture of each effect, wi
 
 ### 1. The files
 
+`dist/words.json` is a sorted list of every English text either client can hand to `translate`, for the app to translate ahead (texts built around an effect of someone’s own, such as why it was refused, are not in it).
+
 `Pack::load` keeps the shaders of the effects and transitions. The names and colours go to the core, and the guard comes from it:
 
 ```rust
