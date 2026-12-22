@@ -1,10 +1,11 @@
 //! Reads `src/` and makes every file of `dist/`, as text in memory.
 
 use crate::format::{EffectFile, MAX_COST, parse_effect};
-use crate::shader::{self, EFFECT, GUARD, TRANSITION};
 use serde_json::{Value, json};
+use std::collections::BTreeSet;
 use std::path::Path;
 use witty_visualizer_core::safety::{GUARD as STANDARD, GUARD_CALM as CALM};
+use witty_visualizer_shader::build::{self as shader, EFFECT, GUARD, TRANSITION};
 
 /// One transition: its description and its GLSL (a `blend` function).
 pub struct Transition {
@@ -40,19 +41,19 @@ pub fn load_effects(root: &Path) -> Result<Vec<EffectFile>, String> {
         let e = parse_effect(&read(&f)?, true).map_err(|e| format!("{}: {e}", f.display()))?;
         // An effect of ours is only the body of a fragment shader, which the apps check again before they use it. It
         // isn't held to the limits of an effect someone adds: some are heavier than that allows.
-        if e.source.contains(['#', '\\']) {
+        if e.source().contains(['#', '\\']) {
             return Err(format!("{}: a preprocessor line or a backslash isn't allowed", f.display()));
         }
-        if e.source.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').any(|w| w == "main" || w == "gl_Position") {
+        if e.source().split(|c: char| !c.is_ascii_alphanumeric() && c != '_').any(|w| w == "main" || w == "gl_Position") {
             return Err(format!("{}: an effect is the body of a fragment shader, with no main of its own", f.display()));
         }
-        if f.file_stem().and_then(|s| s.to_str()) != Some(e.info.id.as_str()) {
-            return Err(format!("{}: the file should be named {}.glsl", f.display(), e.info.id));
+        if f.file_stem().and_then(|s| s.to_str()) != Some(e.info().id.as_str()) {
+            return Err(format!("{}: the file should be named {}.glsl", f.display(), e.info().id));
         }
         out.push(e);
     }
-    out.sort_by_key(|a| a.info.name.to_lowercase());
-    let mut ids: Vec<_> = out.iter().map(|e| e.info.id.clone()).collect();
+    out.sort_by_key(|a| a.info().name.to_lowercase());
+    let mut ids: Vec<_> = out.iter().map(|e| e.info().id.clone()).collect();
     ids.sort();
     if ids.windows(2).any(|w| w[0] == w[1]) {
         return Err("two effects share an id".into());
@@ -94,8 +95,8 @@ pub fn lib_source(root: &Path) -> Result<String, String> {
 pub fn effect_items(root: &Path, e: &EffectFile) -> Result<(Vec<String>, Vec<String>), String> {
     let lib = lib_source(root)?;
     let lib_items = shader::library_items(&EFFECT, &lib)?;
-    let full = shader::program_items(&shader::vulkan_program(&EFFECT, &[&lib, &e.source], "effect"))
-        .map_err(|er| format!("{}: {er}", e.info.id))?;
+    let full = shader::program_items(&shader::vulkan_program(&EFFECT, &[&lib, e.source()], "effect"))
+        .map_err(|er| format!("{}: {er}", e.info().id))?;
     Ok((shader::extra_items(&full, &lib_items), lib_items))
 }
 
@@ -135,13 +136,13 @@ pub fn build(root: &Path) -> Result<Vec<(String, String)>, String> {
     let mut list = Vec::new();
     for e in &effects {
         let (own, _) = effect_items(root, e)?;
-        let id = &e.info.id;
+        let id = &e.info().id;
         files.push((format!("effects/{id}.wgsl"), shader::join(&own)));
         files.push((
             format!("effects/{id}.glsl"),
-            format!("// {} ({id}), generated: edit src/effects/{id}.glsl\n{}\n", e.info.name, e.source.trim()),
+            format!("// {} ({id}), generated: edit src/effects/{id}.glsl\n{}\n", e.info().name, e.source().trim()),
         ));
-        let mut info = serde_json::to_value(&e.info).map_err(|e| e.to_string())?;
+        let mut info = serde_json::to_value(&e.info()).map_err(|e| e.to_string())?;
         if let Some(o) = info.as_object_mut() {
             o.insert("wgsl".into(), json!(format!("{id}.wgsl")));
             o.insert("glsl".into(), json!(format!("{id}.glsl")));
@@ -210,6 +211,37 @@ pub fn build(root: &Path) -> Result<Vec<(String, String)>, String> {
         })),
     ));
 
+    files.push(("words.json".into(), words(root, &files)?));
     files.sort_by(|a, b| a.0.cmp(&b.0));
     Ok(files)
+}
+
+/// Every English text that can reach a host's `translate`, sorted: those the core and the web part say (src/words.json,
+/// which web/tests/words.test.mjs holds against their sources) and the names and descriptions in the settings, the
+/// effects and the transitions.
+fn words(root: &Path, files: &[(String, String)]) -> Result<String, String> {
+    fn named(value: &Value, into: &mut BTreeSet<String>) {
+        match value {
+            Value::Array(list) => list.iter().for_each(|v| named(v, into)),
+            Value::Object(object) => {
+                for (key, v) in object {
+                    match v.as_str() {
+                        Some(text) if matches!(key.as_str(), "name" | "title" | "description") => {
+                            into.insert(text.into());
+                        }
+                        _ => named(v, into),
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    let said: Vec<String> = serde_json::from_str(&read(&root.join("src/words.json"))?).map_err(|e| format!("src/words.json: {e}"))?;
+    let mut all: BTreeSet<String> = said.into_iter().collect();
+    let settings = read(&root.join("settings.json"))?;
+    let shipped = files.iter().filter(|(path, _)| path == "effects/effects.json" || path == "transitions.json");
+    for text in shipped.map(|(_, text)| text.as_str()).chain([settings.as_str()]) {
+        named(&serde_json::from_str(text).map_err(|e| e.to_string())?, &mut all);
+    }
+    Ok(pretty(&json!(all)))
 }

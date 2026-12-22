@@ -35,7 +35,7 @@ Where: **data** is this repository's `dist/`, `settings.json` and `witty.json`; 
 | VIS-027 | Controls bar | built | core, web. Client draws the `View` |
 | VIS-028 | Settings in the visualizer | built | core, web. Client |
 | VIS-029 | Settings page, per person | built | data |
-| VIS-030 | Effects of someone's own | built | core (checks, adding, removing, leaving out one that is too slow or upset the card), web, build crate (`own_effect_wgsl`). Client: file picker, translate, try, keep |
+| VIS-030 | Effects of someone's own | built | core (checks, adding, removing, leaving out one that is too slow or upset the card), web, SDK `witty-visualizer-shader` (`own_effect_wgsl`). Client: file picker, translate, try, keep |
 | VIS-031 | Own effects in the desktop app | open | Client, as VIS-030 |
 | VIS-032 | Settings read with care | built | core |
 | VIS-033 | Desktop view with controls | open | Client |
