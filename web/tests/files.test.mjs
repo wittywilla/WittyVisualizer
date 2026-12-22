@@ -4,10 +4,10 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
-import { loadPack } from '../dist/pack.js'
+import { loadPack, shippedFault } from '../dist/pack.js'
 import { deviceStore } from '../dist/own.js'
 import { translator } from '../dist/words.js'
-import { Visualizer, checkEffect, checkShader, initSync, safeSettings, settingValues } from '../wasm/witty_visualizer.js'
+import { Visualizer, checkEffect, initSync, safeSettings, settingValues } from '../wasm/witty_visualizer.js'
 
 const file = (path) => readFile(new URL('../../dist/' + path, import.meta.url), 'utf8')
 initSync({ module: await readFile(new URL('../wasm/witty_visualizer_bg.wasm', import.meta.url)) })
@@ -46,8 +46,17 @@ test('the flash guard is the app\'s own: no file of the module\'s is read for it
   v.free()
 })
 
-test('the module\'s own effects pass what an added one has to', async () => {
-  for (const e of (await loadPack(file)).effects) assert.equal(checkShader(e.glsl), undefined, e.id)
+test('the module\'s own effects are each the body of a fragment shader', async () => {
+  for (const e of (await loadPack(file)).effects) assert.equal(shippedFault(e.glsl), null, e.id)
+  assert.ok(shippedFault('#define A 1') && shippedFault('void main() {}'))
+})
+
+test('a too heavy added effect is refused, also when it takes the id of one of the module\'s', () => {
+  const heavy = 'vec4 effect(vec2 uv) { float s = 0.0; for (int i = 0; i < 160; i++) { s += uv.x; } return vec4(s); }'
+  for (const id of ['mine', 'embers', 'warpstars']) {
+    const text = `/*wittyvisualizer {"format":1,"id":"${id}","name":"Mine"} */\n${heavy}`
+    assert.throws(() => checkEffect(text), /at most 64/, id)
+  }
 })
 
 test('the core draws nothing until the notice was read and the guard proved', async () => {

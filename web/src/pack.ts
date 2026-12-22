@@ -66,5 +66,15 @@ export async function loadPack(read: (path: string) => Promise<string>): Promise
   }
 }
 
+/** Why one of the effects that came in the module's package isn't given to the graphics card, or null. They are not
+ * held to the limits of an effect someone adds (some are heavier than that allows), but each is still only the body of a
+ * fragment shader: no preprocessor line, no `main` of its own, nothing of a vertex shader's. Only what `loadPack` read
+ * is asked this; an added effect goes through the core's own check, whatever it calls itself. */
+export function shippedFault(glsl: string): string | null {
+  if (/[#\\]/.test(glsl)) return 'it has a preprocessor line or a backslash'
+  if (/\b(main|gl_Position|gl_PointSize|gl_VertexID)\b/.test(glsl)) return 'it is more than the body of a fragment shader'
+  return null
+}
+
 /** The whole fragment shader of an effect. */
 export const program = (pack: Pack, glsl: string) => `${pack.lib}\n${glsl}\n${pack.entry}`
