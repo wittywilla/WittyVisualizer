@@ -1,10 +1,10 @@
 //! Reads `src/` and makes every file of `dist/`, as text in memory.
 
-use crate::format::{EffectFile, MAX_COST, parse_effect, validate_user_shader};
-use crate::shader::{self, EFFECT, GUARD, TRANSITION};
+use crate::format::{EffectFile, MAX_COST, parse_effect};
 use serde_json::{Value, json};
 use std::path::Path;
 use witty_visualizer_core::safety::{GUARD as STANDARD, GUARD_CALM as CALM};
+use witty_visualizer_shader::build::{self as shader, EFFECT, GUARD, TRANSITION};
 
 /// One transition: its description and its GLSL (a `blend` function).
 pub struct Transition {
@@ -37,18 +37,16 @@ fn files_in(dir: &Path, ext: &str) -> Result<Vec<std::path::PathBuf>, String> {
 pub fn load_effects(root: &Path) -> Result<Vec<EffectFile>, String> {
     let mut out = Vec::new();
     for f in files_in(&root.join("src/effects"), "glsl")? {
+        // Apps give a module's shader to the graphics card only when it passes what an added one
+        // does: `parse_effect` checks every source, and turns away one that wouldn't.
         let e = parse_effect(&read(&f)?, true).map_err(|e| format!("{}: {e}", f.display()))?;
-        // Apps give a module's shader to the graphics card only when it passes what an added one does.
-        if let Some(why) = validate_user_shader(&e.source) {
-            return Err(format!("{}: {why}", f.display()));
-        }
-        if f.file_stem().and_then(|s| s.to_str()) != Some(e.info.id.as_str()) {
-            return Err(format!("{}: the file should be named {}.glsl", f.display(), e.info.id));
+        if f.file_stem().and_then(|s| s.to_str()) != Some(e.info().id.as_str()) {
+            return Err(format!("{}: the file should be named {}.glsl", f.display(), e.info().id));
         }
         out.push(e);
     }
-    out.sort_by_key(|a| a.info.name.to_lowercase());
-    let mut ids: Vec<_> = out.iter().map(|e| e.info.id.clone()).collect();
+    out.sort_by_key(|a| a.info().name.to_lowercase());
+    let mut ids: Vec<_> = out.iter().map(|e| e.info().id.clone()).collect();
     ids.sort();
     if ids.windows(2).any(|w| w[0] == w[1]) {
         return Err("two effects share an id".into());
@@ -90,8 +88,8 @@ pub fn lib_source(root: &Path) -> Result<String, String> {
 pub fn effect_items(root: &Path, e: &EffectFile) -> Result<(Vec<String>, Vec<String>), String> {
     let lib = lib_source(root)?;
     let lib_items = shader::library_items(&EFFECT, &lib)?;
-    let full = shader::program_items(&shader::vulkan_program(&EFFECT, &[&lib, &e.source], "effect"))
-        .map_err(|er| format!("{}: {er}", e.info.id))?;
+    let full = shader::program_items(&shader::vulkan_program(&EFFECT, &[&lib, e.source()], "effect"))
+        .map_err(|er| format!("{}: {er}", e.info().id))?;
     Ok((shader::extra_items(&full, &lib_items), lib_items))
 }
 
@@ -131,13 +129,13 @@ pub fn build(root: &Path) -> Result<Vec<(String, String)>, String> {
     let mut list = Vec::new();
     for e in &effects {
         let (own, _) = effect_items(root, e)?;
-        let id = &e.info.id;
+        let id = &e.info().id;
         files.push((format!("effects/{id}.wgsl"), shader::join(&own)));
         files.push((
             format!("effects/{id}.glsl"),
-            format!("// {} ({id}), generated: edit src/effects/{id}.glsl\n{}\n", e.info.name, e.source.trim()),
+            format!("// {} ({id}), generated: edit src/effects/{id}.glsl\n{}\n", e.info().name, e.source().trim()),
         ));
-        let mut info = serde_json::to_value(&e.info).map_err(|e| e.to_string())?;
+        let mut info = serde_json::to_value(&e.info()).map_err(|e| e.to_string())?;
         if let Some(o) = info.as_object_mut() {
             o.insert("wgsl".into(), json!(format!("{id}.wgsl")));
             o.insert("glsl".into(), json!(format!("{id}.glsl")));

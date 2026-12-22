@@ -3,7 +3,7 @@
 
 use witty_visualizer_core::guard::{Language, Programs};
 use wittyvisualizer_build::build::{build, load_effects};
-use wittyvisualizer_build::shader::{self, EFFECT};
+use witty_visualizer_shader::build::{self as shader, EFFECT};
 
 fn root() -> std::path::PathBuf {
     std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -47,10 +47,10 @@ fn every_effect_can_also_be_written_for_webgl_2() {
     // go through naga's own GLSL ES 3.0 writer, so nothing in them is out of reach there.
     let lib = std::fs::read_to_string(root().join("src/lib.glsl")).unwrap();
     for e in load_effects(&root()).unwrap() {
-        let program = shader::vulkan_program(&EFFECT, &[&lib, &e.source], "effect");
-        let (m, info) = shader::parse(&program).unwrap_or_else(|w| panic!("{}: {w}", e.info.id));
-        let es = shader::to_glsl_es(&m, &info).unwrap_or_else(|w| panic!("{}: {w}", e.info.id));
-        assert!(es.starts_with("#version 300 es"), "{}", e.info.id);
+        let program = shader::vulkan_program(&EFFECT, &[&lib, e.source()], "effect");
+        let (m, info) = shader::parse(&program).unwrap_or_else(|w| panic!("{}: {w}", e.info().id));
+        let es = shader::to_glsl_es(&m, &info).unwrap_or_else(|w| panic!("{}: {w}", e.info().id));
+        assert!(es.starts_with("#version 300 es"), "{}", e.info().id);
     }
 }
 
@@ -61,9 +61,9 @@ fn es_files_are_whole_programs_in_front_of_each_other() {
     assert!(lib.contains("layout(std140) uniform Frame"));
     assert!(dist_file("effects/entry.glsl").contains("fragColor = effect(vUv)"));
     for e in load_effects(&root()).unwrap() {
-        let text = dist_file(&format!("effects/{}.glsl", e.info.id));
-        assert!(text.contains("vec4 effect(vec2 uv)"), "{}", e.info.id);
-        assert!(!text.contains("#version"), "{} must not repeat the header", e.info.id);
+        let text = dist_file(&format!("effects/{}.glsl", e.info().id));
+        assert!(text.contains("vec4 effect(vec2 uv)"), "{}", e.info().id);
+        assert!(!text.contains("#version"), "{} must not repeat the header", e.info().id);
         assert!(!text.contains("/*wittyvisualizer"));
     }
 }
@@ -191,4 +191,11 @@ fn effects_json_lists_what_an_app_needs() {
     let skyline = list["effects"].as_array().unwrap().iter().find(|e| e["id"] == "skyline").unwrap();
     assert_eq!(skyline["motion"], "gentle");
     assert_eq!(skyline["feedback"], false);
+}
+
+#[test]
+fn the_library_an_app_puts_before_an_added_effect_is_this_one() {
+    let ours = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../src/lib.glsl")).expect("src/lib.glsl");
+    let theirs = witty_visualizer_shader::LIB.replace("\r\n", "\n");
+    assert_eq!(theirs, ours.replace("\r\n", "\n"), "copy src/lib.glsl to the SDK's witty-visualizer-shader");
 }

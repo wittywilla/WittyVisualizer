@@ -111,7 +111,7 @@ If the browser wants a press first, a button at the top says so.
 
 ```ts
 const kept = await getModuleSettings(http, 'wittyvisualizer', query)          // the values of settings.json
-const ui = (await getMyUi(http)).document.visualizerPlayer                    // { on, notice, favourites, ownEffect }
+const ui = (await getMyUi(http)).document.visualizerPlayer as object | undefined   // { on, notice, favourites, ownEffect }
 const settings = { ...kept.values, ...ui }
 
 const save = ({ module, player }: Saved) => {
@@ -248,7 +248,7 @@ A drag on a slider is `Command::Set { setting, value }` with the value under the
 
 ### 5. Effects of someone's own
 
-`effect_file::parse_effect(&text, false)` checks the file (16 KB at most, no preprocessor, no loops without an end, a limit on the work for each pixel). Effects are written in GLSL, so the client turns it into WGSL with `wittyvisualizer_build::shader::own_effect_wgsl(lib_glsl, &file.source)` (this repository's build crate, `lib_glsl` being `dist/lib/lib.glsl`), the same translation the built-in ones go through, inside `catch_unwind`, and then tries it: make its pipeline inside an error scope, draw a few frames at 256 x 256 into a texture nobody sees, and give up on one that takes longer than 30 ms a frame. Only then `stage.effect_added(file.meta(), true, now)`, which gives the place its shader goes in the client's own list. If anything goes wrong, `stage.effect_refused(why, now)`. Keep the file for this person on this device, and check and try it again at every start (`effect_added(meta, false, now)`). It draws through the flash guard like all the others.
+`effect_file::parse_effect(&text, false)` checks the file (16 KB at most, no preprocessor, no loops without an end, a limit on the work for each pixel). Effects are written in GLSL, so the client turns it into WGSL with `witty_visualizer_shader::own_effect_wgsl(&file)` (the SDK's crate of that name, which brings its own copy of the shared library and reads nothing from the module's package), the same translation the built-in ones go through, inside `catch_unwind`, and then tries it: make its pipeline inside an error scope, draw a few frames at 256 x 256 into a texture nobody sees, and give up on one that takes longer than 30 ms a frame. Only then `stage.effect_added(file.meta(), true, now)`, which gives the place its shader goes in the client's own list. If anything goes wrong, `stage.effect_refused(why, now)`. Keep the file for this person on this device, and check and try it again at every start (`effect_added(meta, false, now)`). It draws through the flash guard like all the others.
 
 One that draws far too slowly, or was showing when the graphics card went away, is left out until the next start: `stage.tick` gives `Ask::DropEffect`, so take what the stage asks after every `tick` and before drawing, not only after a press.
 

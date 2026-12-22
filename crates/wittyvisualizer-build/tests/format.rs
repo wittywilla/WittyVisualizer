@@ -24,16 +24,16 @@ fn every_built_in_effect_reads_and_they_are_all_different() {
     let mut ids = std::collections::HashSet::new();
     let mut names = std::collections::HashSet::new();
     for e in &all {
-        assert!(e.info.description.len() > 20, "{} says what it is", e.info.id);
-        assert!(ids.insert(e.info.id.clone()) && names.insert(e.info.name.clone()));
-        assert!((1..=3).contains(&e.info.cost));
+        assert!(e.info().description.len() > 20, "{} says what it is", e.info().id);
+        assert!(ids.insert(e.info().id.clone()) && names.insert(e.info().name.clone()));
+        assert!((1..=3).contains(&e.info().cost));
     }
 }
 
 #[test]
 fn motion_matches_the_documented_split() {
     let all = load_effects(&root()).unwrap();
-    let lively: Vec<_> = all.iter().filter(|e| e.info.motion == "lively").map(|e| e.info.id.as_str()).collect();
+    let lively: Vec<_> = all.iter().filter(|e| e.info().motion == "lively").map(|e| e.info().id.as_str()).collect();
     let mut want = vec!["wormhole", "warpstars", "prism", "embers", "horizon"];
     let mut got = lively.clone();
     want.sort();
@@ -45,9 +45,9 @@ fn motion_matches_the_documented_split() {
 #[test]
 fn a_plain_effect_file_is_accepted() {
     let r = parse_effect(&(head(",\"description\":\"Mine\",\"author\":\"Me\",\"license\":\"MIT\",\"tags\":[\"test\"],\"cost\":1,\"motion\":\"gentle\",\"feedback\":true") + BODY), false).unwrap();
-    assert_eq!(r.info.id, "mine");
-    assert!(r.info.feedback);
-    assert_eq!(r.info.cost, 1);
+    assert_eq!(r.info().id, "mine");
+    assert!(r.info().feedback);
+    assert_eq!(r.info().cost, 1);
 }
 
 #[test]
@@ -87,13 +87,13 @@ fn a_description_with_a_proto_key_is_only_data() {
         false,
     )
     .unwrap();
-    assert_eq!(r.info.id, "a");
+    assert_eq!(r.info().id, "a");
 }
 
 #[test]
 fn params_need_a_range_that_holds_their_default() {
     let ok = head(",\"params\":[{\"id\":\"size\",\"name\":\"Size\",\"min\":0,\"max\":2,\"default\":1}]") + BODY;
-    assert_eq!(parse_effect(&ok, false).unwrap().info.params.len(), 1);
+    assert_eq!(parse_effect(&ok, false).unwrap().info().params.len(), 1);
     let bad = head(",\"params\":[{\"id\":\"size\",\"name\":\"Size\",\"min\":0,\"max\":2,\"default\":5}]") + BODY;
     assert!(parse_effect(&bad, false).unwrap_err().contains("params"));
 }

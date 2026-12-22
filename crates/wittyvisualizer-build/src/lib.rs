@@ -2,6 +2,5 @@
 //! the apps load into `dist/`.
 
 pub mod build;
-pub mod shader;
 /// The effect file format, which the apps check own effects with too.
 pub use witty_visualizer_core::effect_file as format;
