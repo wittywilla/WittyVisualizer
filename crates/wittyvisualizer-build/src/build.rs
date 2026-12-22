@@ -2,6 +2,7 @@
 
 use crate::format::{EffectFile, MAX_COST, parse_effect};
 use serde_json::{Value, json};
+use std::collections::BTreeSet;
 use std::path::Path;
 use witty_visualizer_core::safety::{GUARD as STANDARD, GUARD_CALM as CALM};
 use witty_visualizer_shader::build::{self as shader, EFFECT, GUARD, TRANSITION};
@@ -210,6 +211,37 @@ pub fn build(root: &Path) -> Result<Vec<(String, String)>, String> {
         })),
     ));
 
+    files.push(("words.json".into(), words(root, &files)?));
     files.sort_by(|a, b| a.0.cmp(&b.0));
     Ok(files)
+}
+
+/// Every English text that can reach a host's `translate`, sorted: those the core and the web part say (src/words.json,
+/// which web/tests/words.test.mjs holds against their sources) and the names and descriptions in the settings, the
+/// effects and the transitions.
+fn words(root: &Path, files: &[(String, String)]) -> Result<String, String> {
+    fn named(value: &Value, into: &mut BTreeSet<String>) {
+        match value {
+            Value::Array(list) => list.iter().for_each(|v| named(v, into)),
+            Value::Object(object) => {
+                for (key, v) in object {
+                    match v.as_str() {
+                        Some(text) if matches!(key.as_str(), "name" | "title" | "description") => {
+                            into.insert(text.into());
+                        }
+                        _ => named(v, into),
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    let said: Vec<String> = serde_json::from_str(&read(&root.join("src/words.json"))?).map_err(|e| format!("src/words.json: {e}"))?;
+    let mut all: BTreeSet<String> = said.into_iter().collect();
+    let settings = read(&root.join("settings.json"))?;
+    let shipped = files.iter().filter(|(path, _)| path == "effects/effects.json" || path == "transitions.json");
+    for text in shipped.map(|(_, text)| text.as_str()).chain([settings.as_str()]) {
+        named(&serde_json::from_str(text).map_err(|e| e.to_string())?, &mut all);
+    }
+    Ok(pretty(&json!(all)))
 }
