@@ -1,6 +1,6 @@
 //! Reads `src/` and makes every file of `dist/`, as text in memory.
 
-use crate::format::{EffectFile, MAX_COST, parse_effect, validate_user_shader};
+use crate::format::{EffectFile, MAX_COST, parse_effect};
 use crate::shader::{self, EFFECT, GUARD, TRANSITION};
 use serde_json::{Value, json};
 use std::path::Path;
@@ -38,9 +38,13 @@ pub fn load_effects(root: &Path) -> Result<Vec<EffectFile>, String> {
     let mut out = Vec::new();
     for f in files_in(&root.join("src/effects"), "glsl")? {
         let e = parse_effect(&read(&f)?, true).map_err(|e| format!("{}: {e}", f.display()))?;
-        // Apps give a module's shader to the graphics card only when it passes what an added one does.
-        if let Some(why) = validate_user_shader(&e.source) {
-            return Err(format!("{}: {why}", f.display()));
+        // An effect of ours is only the body of a fragment shader, which the apps check again before they use it. It
+        // isn't held to the limits of an effect someone adds: some are heavier than that allows.
+        if e.source.contains(['#', '\\']) {
+            return Err(format!("{}: a preprocessor line or a backslash isn't allowed", f.display()));
+        }
+        if e.source.split(|c: char| !c.is_ascii_alphanumeric() && c != '_').any(|w| w == "main" || w == "gl_Position") {
+            return Err(format!("{}: an effect is the body of a fragment shader, with no main of its own", f.display()));
         }
         if f.file_stem().and_then(|s| s.to_str()) != Some(e.info.id.as_str()) {
             return Err(format!("{}: the file should be named {}.glsl", f.display(), e.info.id));
