@@ -37,7 +37,9 @@ fn the_manifest_declares_the_visualizer_data_under_extends() {
     assert!(at("guard").is_file() && !at("effects").join("guard.json").exists());
     let guard = json("dist/guard.json");
     assert!(guard["limits"]["standard"].is_object() && guard["limits"]["calm"].is_object());
-    assert_eq!(guard["passes"].as_array().unwrap().len(), 2);
+    assert_eq!(guard["format"], 2);
+    let passes: Vec<&str> = guard["passes"].as_array().unwrap().iter().filter_map(|p| p["id"].as_str()).collect();
+    assert_eq!(passes, ["reduce", "guard", "present"]);
     assert_eq!(m["settings"], "settings.json");
 }
 
@@ -57,4 +59,20 @@ fn every_setting_is_per_person_and_in_one_of_three_groups() {
     assert_eq!(seen, ["Effect", "Calm mode and flashing", "Effect settings"]);
     assert_eq!(props["calm"]["x-witty-group"], "Calm mode and flashing");
     assert_eq!(props["effect"]["x-witty-group"], "Effect");
+}
+
+#[test]
+fn the_settings_page_offers_every_effect_and_ones_own() {
+    let s = json("settings.json");
+    let offered: Vec<&str> =
+        s["properties"]["effect"]["oneOf"].as_array().unwrap().iter().filter_map(|c| c["const"].as_str()).collect();
+    let effects = json("dist/effects/effects.json");
+    let mut ids: Vec<&str> = effects["effects"].as_array().unwrap().iter().filter_map(|e| e["id"].as_str()).collect();
+    // What the core writes there when the effect is one of someone's own.
+    ids.push("own");
+    let sorted = |mut v: Vec<&str>| {
+        v.sort_unstable();
+        v.join(" ")
+    };
+    assert_eq!(sorted(offered), sorted(ids));
 }

@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import { loadPack } from '../dist/pack.js'
 import { deviceStore } from '../dist/own.js'
 import { translator } from '../dist/words.js'
-import { Visualizer, checkEffect, initSync, safeSettings } from '../wasm/witty_visualizer.js'
+import { Visualizer, checkEffect, initSync, safeSettings, settingValues } from '../wasm/witty_visualizer.js'
 
 const file = (path) => readFile(new URL('../../dist/' + path, import.meta.url), 'utf8')
 initSync({ module: await readFile(new URL('../wasm/witty_visualizer_bg.wasm', import.meta.url)) })
@@ -91,4 +91,13 @@ test('words are put together in the reader\'s language', () => {
   const say = translator((key, args) => ({ 'Effect: {name}': `${args.name}, l'effet`, Aurora: 'Aurore' })[key] ?? key)
   assert.equal(say('Effect: {name}', { name: 'Aurora' }), 'Aurore, l\'effet')
   assert.equal(translator(undefined)('{percent}%', { percent: '50' }), '50%')
+})
+
+test('an own effect is saved as a choice the settings page knows, and read back', () => {
+  const chosen = safeSettings(JSON.stringify({ notice: true, effect: 'mine', own: true }))
+  const kept = JSON.parse(settingValues(chosen))
+  assert.equal(kept.module.effect, 'own')
+  assert.equal(kept.player.ownEffect, 'mine')
+  assert.equal(JSON.parse(safeSettings(JSON.stringify({ ...kept.module, ...kept.player }))).effect, 'mine')
+  assert.equal(JSON.parse(safeSettings(JSON.stringify({ ...kept.player, effect: 'rings' }))).effect, 'rings')
 })

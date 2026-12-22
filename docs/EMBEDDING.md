@@ -12,7 +12,8 @@ The module ships data. An app draws it, and everything it has to decide comes fr
 ## What holds everywhere
 
 - **Fail closed.** Nothing is drawn until the flash guard's three passes ran a strobe on this very graphics card and what came out was judged (`guard::Proof`). Without that proof `Session::tick` gives no `Plan`, so there is nothing to draw. The same goes for a guard file that isn't right, a pass that doesn't compile, a graphics context that went away. A card says so in the picture's place; the music goes on.
-- **The notice comes first.** The first time someone turns it on, the note about moving lights is all there is until they answer it.
+- **The notice comes first.** The first time someone turns it on, the warning about flashing and fast movement is all there is until they answer it. "Not now" has the focus, so a press that wasn't meant for it turns nothing on.
+- **Less motion.** A device that asks for less motion (or the Calm mode setting) gets only the gentle effects, at half the speed and less strength, only the plain fade between them, stricter flash limits, and controls that don't fade.
 - **It stops.** Off, hidden, scrolled away, stopped, or ten seconds after a pause: no frame is made and no sound is read.
 - **It never touches the sound.** It listens to a copy and connects it to nothing.
 
@@ -77,6 +78,7 @@ export function Visualizer({ engine, paused, person, settings, save, off }: Prop
 - **Small**: mount with `place: 'mini'` in a thumbnail. It draws at 20 frames a second at most, and is one button, which asks for `full`.
 - **Keys** are taken at the window before the player sees them. One that is the visualizer's is stopped (`defaultPrevented`); any other goes on to the player. In the panel the arrows and letters stay the player's until the visualizer has the focus.
 - **A remote** needs nothing: its keys are keys. **A game controller**: `tv.ts` already turns it into keys; to have the shoulders change effects and X mark a favourite, offer each press first with `mounted.pad(button)`, and go on only if it says false.
+- **With the player.** `settings.on` is "Show it when I open the full player": when it is true, turn it on with the full player, and otherwise leave it off until the button or V is used.
 - **The theme** is read from the variables themes set (`--accent`, `--accent-fg`, `--accent-text`, `--bg-2`, `--bg-3`, `--fg`, `--fg-2`, `--border-strong`, `--danger`), and seen again when the page's root changes `class`, `style`, `data-theme`, `dir` or `lang`. If a theme comes any other way, call `mounted.themeChanged()`.
 - **Words** are the English text, as in the app's own `t`, with `{names}` in it. Effects' names and descriptions go through it too.
 
@@ -97,7 +99,7 @@ If the browser wants a press first, a button at the top says so.
 
 ```ts
 const kept = await getModuleSettings(http, 'wittyvisualizer', query)          // the values of settings.json
-const ui = (await getMyUi(http)).document.visualizerPlayer                    // { on, notice, favourites }
+const ui = (await getMyUi(http)).document.visualizerPlayer                    // { on, notice, favourites, ownEffect }
 const settings = { ...kept.values, ...ui }
 
 const save = ({ module, player }: Saved) => {
@@ -174,7 +176,9 @@ if stage.revision() != drawn { /* build the scene again */ }
 
 `session_mut` counts as a change of the controls, so call it only when something did change. While the controls show and nothing draws no frames are due: wake once for `CONTROLS_FOR` after the last press. `stage.set_drawn` gives the readout the size and the renderer's name twice a second.
 
-Where there is no graphics card at all there can be no proof. The plain bars (`skyline`) aren't an effect and don't come from a `Plan`; there the client goes on drawing them without a `Stage`.
+Draw a `Plan` through the guard once. To put the same picture on the screen again, show what `present` made, or take `session.latest()`: its `dt` is 0, so the guard lets nothing more through.
+
+Where there is no graphics card at all there can be no proof, so nothing is drawn: give `set_guard(Err(..))` and the card says so, as on the web. No bars or other picture that skips the guard.
 
 ### 4. The controls
 
@@ -209,6 +213,7 @@ for ask in stage.take_asks() {
         Ask::Closed => close(),
         Ask::AllowSound => {}                                   // never asked with a tap
         Ask::PickEffect => pick_a_file(),
+        Ask::DropEffect { index, .. } => drop_shader(index),   // keep the file
         Ask::ForgetEffect { id, index } => forget(id, index),
     }
 }
@@ -219,7 +224,9 @@ A drag on a slider is `Command::Set { setting, value }` with the value under the
 
 ### 5. Effects of someone's own
 
-`effect_file::parse_effect(&text, false)` checks the file (16 KB at most, no preprocessor, no loops without an end, a limit on the work for each pixel). Effects are written in GLSL, so the client turns it into WGSL as the module's build does, with naga (its `glsl-in`), and then tries it: make its pipeline inside an error scope, draw a few frames at 256 x 256 into a texture nobody sees, and give up on one that takes longer than 30 ms a frame. Only then `stage.effect_added(file.meta(), true, now)`, which gives the place its shader goes in the client's own list. If anything goes wrong, `stage.effect_refused(why, now)`. Keep the file for this person on this device, and check and try it again at every start (`effect_added(meta, false, now)`). It draws through the flash guard like all the others.
+`effect_file::parse_effect(&text, false)` checks the file (16 KB at most, no preprocessor, no loops without an end, a limit on the work for each pixel). Effects are written in GLSL, so the client turns it into WGSL with `wittyvisualizer_build::shader::own_effect_wgsl(lib_glsl, &file.source)` (this repository's build crate, `lib_glsl` being `dist/lib/lib.glsl`), the same translation the built-in ones go through, inside `catch_unwind`, and then tries it: make its pipeline inside an error scope, draw a few frames at 256 x 256 into a texture nobody sees, and give up on one that takes longer than 30 ms a frame. Only then `stage.effect_added(file.meta(), true, now)`, which gives the place its shader goes in the client's own list. If anything goes wrong, `stage.effect_refused(why, now)`. Keep the file for this person on this device, and check and try it again at every start (`effect_added(meta, false, now)`). It draws through the flash guard like all the others.
+
+One that draws far too slowly, or was showing when the graphics card went away, is left out until the next start: `stage.tick` gives `Ask::DropEffect`, so take what the stage asks after every `tick` and before drawing, not only after a press.
 
 ## Keys
 

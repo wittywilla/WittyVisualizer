@@ -19,7 +19,7 @@ export type Saved = {
   /** The values of the module's settings page. */
   module: Record<string, unknown>
   /** What the player keeps itself: whether the notice was read, whether it shows with the player, the favourites. */
-  player: { notice: boolean; on: boolean; favourites: string[] }
+  player: { notice: boolean; on: boolean; favourites: string[]; ownEffect: string | null }
 }
 
 export type Options = SoundOptions & {
@@ -160,7 +160,11 @@ export async function mount(parent: HTMLElement, options: Options): Promise<Moun
     const listening = core.phase() === 'drawing'
     listener.want(listening)
     if (listening) listener.feed(core, now)
-    if (core.tick(now) && gl) {
+    const due = core.tick(now)
+    // An effect that couldn't be drawn is gone from the core's list, and has to go from this one before the next draw.
+    obey()
+    if (closed) return
+    if (due && gl) {
       const ratio = Math.min(devicePixelRatio || 1, 3)
       let size: [number, number] | null = null
       try {
@@ -179,6 +183,7 @@ export async function mount(parent: HTMLElement, options: Options): Promise<Moun
     }
     render()
     const next = core.nextFrameIn()
+    if (frame !== 0) return // already woken
     if (next === undefined) return // nothing moves: `wake` starts it again
     if (next > 0.04) timer = window.setTimeout(() => { timer = 0; frame = requestAnimationFrame(step) }, next * 1000 - 8)
     else frame = requestAnimationFrame(step)
@@ -239,6 +244,10 @@ export async function mount(parent: HTMLElement, options: Options): Promise<Moun
   // ---- what the core asks for
 
   const after = () => {
+    obey()
+    wake()
+  }
+  const obey = () => {
     if (closed) return
     for (const ask of JSON.parse(core.asks()) as ({ ask: string } & Record<string, unknown>)[]) {
       switch (ask.ask) {
@@ -247,17 +256,18 @@ export async function mount(parent: HTMLElement, options: Options): Promise<Moun
         case 'closed': void leaveFull(); options.onClosed?.(); break
         case 'allowSound': void listener.allow().then(wake); break
         case 'pickEffect': pick.click(); break
+        case 'dropEffect':
         case 'forgetEffect':
           sources.splice(ask.index as number, 1)
           gl?.forget(ask.id as string)
           failed.delete(ask.id as string)
-          void options.own?.remove(ask.id as string).catch(() => {})
+          if (ask.ask === 'forgetEffect') void options.own?.remove(ask.id as string).catch(() => {})
           break
       }
     }
     if (closed) return
-    controls.speak(JSON.parse(core.said()) as Words[])
-    wake()
+    const said = JSON.parse(core.said()) as Words[]
+    controls.speak(said)
   }
 
   const setPlace = (to: Place) => {

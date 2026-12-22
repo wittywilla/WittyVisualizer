@@ -79,6 +79,10 @@
         {
           "const": "rings",
           "title": "Aurora Rings"
+        },
+        {
+          "const": "own",
+          "title": "One of your own"
         }
       ],
       "x-witty-scope": "person",
@@ -156,6 +160,7 @@
     },
     "calm": {
       "title": "Calm mode",
+      "description": "Slower, softer, and only the gentle effects. Flashing and fast-moving patterns can trigger seizures in people with photosensitive epilepsy; flashes are held back, but that can't make it safe for everyone.",
       "type": "string",
       "default": "system",
       "oneOf": [

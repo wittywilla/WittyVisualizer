@@ -188,3 +188,17 @@ pub fn join(items: &[String]) -> String {
     s.push('\n');
     s
 }
+
+/// The whole WGSL shader of an effect someone added, for an app that draws with wgpu: the same
+/// translation the module's own effects go through. `lib_glsl` is `dist/lib/lib.glsl`, `source`
+/// the GLSL `witty_visualizer_core::effect_file::parse_effect` gave back, which must have passed
+/// it: nothing is checked here beyond what the shader compiler checks.
+pub fn own_effect_wgsl(lib_glsl: &str, source: &str) -> Result<String, String> {
+    let lib = lib_glsl
+        .replace("\r\n", "\n")
+        .strip_prefix(&header_es(&EFFECT))
+        .map(str::to_owned)
+        .ok_or("lib.glsl doesn't start the way the module's build writes it")?;
+    let items = program_items(&vulkan_program(&EFFECT, &[&lib, source], "effect"))?;
+    Ok(format!("{}\n{}", join(&items), entry_wgsl("effect")))
+}
