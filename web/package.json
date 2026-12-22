@@ -1,0 +1,21 @@
+{
+  "name": "@wittywilla/wittyvisualizer",
+  "version": "0.6.0",
+  "description": "WittyVisualizer for a web page: draws the module's effects with WebGL 2, with the same controls as every other app.",
+  "license": "AGPL-3.0-or-later",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist", "wasm"],
+  "scripts": {
+    "wasm": "node scripts/wasm.mjs",
+    "check": "tsc --noEmit",
+    "build": "node scripts/wasm.mjs && tsc",
+    "test": "node --test tests/"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^7.0.2"
+  }
+}
