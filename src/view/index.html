@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visualizer</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 1rem; background: #0c0c10; color: #e8eaf0; font: 1rem/1.4 system-ui, sans-serif; }
+  h1 { font-size: 1.25rem; margin: 0 0 .5rem; }
+  p { margin: .5rem 0; max-width: 40rem; }
+  canvas { display: block; width: 100%; max-width: 40rem; aspect-ratio: 16 / 9; background: #000; border-radius: .5rem; }
+  ul { list-style: none; margin: 1rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; max-width: 40rem; }
+  button { min-height: 2.75rem; padding: 0 1rem; border: 1px solid rgb(255 255 255 / .25); border-radius: 1.375rem; background: #1f232c; color: inherit; font: inherit; cursor: pointer; }
+  button[aria-pressed="true"] { background: #7955ff; border-color: #7955ff; color: #fff; }
+  button:focus-visible { outline: .1875rem solid #fff; }
+</style>
+</head>
+<body>
+<h1>Visualizer</h1>
+<p>A still picture of each effect, with no sound and nothing moving. The visualizer itself is in the music player.</p>
+<canvas id="picture" width="640" height="360" role="img" aria-label="A still picture of the chosen effect"></canvas>
+<p id="about" role="status">Loading.</p>
+<ul id="effects" aria-label="Effects"></ul>
+<script src="preview.js"></script>
+</body>
+</html>

@@ -115,7 +115,7 @@ export class Gl {
 
   // ---- programs
 
-  private begin(fragment: string, label: string): Making {
+  private begin(fragment: string, label: string, vertex = this.pack.vertex): Making {
     const gl = this.gl
     const make = (type: number, source: string) => {
       const s = must(gl.createShader(type))
@@ -123,7 +123,7 @@ export class Gl {
       gl.compileShader(s)
       return s
     }
-    const v = make(gl.VERTEX_SHADER, this.pack.vertex)
+    const v = make(gl.VERTEX_SHADER, vertex)
     const f = make(gl.FRAGMENT_SHADER, fragment)
     const p = must(gl.createProgram())
     gl.attachShader(p, v)
@@ -191,9 +191,9 @@ export class Gl {
 
   // ---- the flash guard
 
-  private ready1(fragment: string | undefined, label: string): WebGLProgram {
-    if (!fragment) throw new Error(`${label} is missing.`)
-    const m = this.end(this.begin(fragment, label))
+  private ready1(vertex: string | undefined, fragment: string | undefined, label: string): WebGLProgram {
+    if (!vertex || !fragment) throw new Error(`${label} is missing.`)
+    const m = this.end(this.begin(fragment, label, vertex))
     if (!('ready' in m)) throw new Error('failed' in m ? m.failed : label)
     return m.ready
   }
@@ -209,9 +209,10 @@ export class Gl {
     try {
       const [pw = 0, ph = 0, rw = 0, rh = 0, tw = 0, th = 0, lw = 0, lh = 0] = sizes
       if (!this.guard) {
-        const reduce = this.ready1(core.guardPass('reduce'), 'the flash guard (reduce)')
-        const guard = this.ready1(core.guardPass('guard'), 'the flash guard (guard)')
-        const present = this.ready1(core.guardPass('present'), 'the flash guard (present)')
+        const vertex = core.guardPass('vertex')
+        const reduce = this.ready1(vertex, core.guardPass('reduce'), 'the flash guard (reduce)')
+        const guard = this.ready1(vertex, core.guardPass('guard'), 'the flash guard (guard)')
+        const present = this.ready1(vertex, core.guardPass('present'), 'the flash guard (present)')
         this.guard = { reduce, guard, present, reduced: this.target(rw, rh), states: [this.target(tw, th), this.target(tw, th)], flip: 0, largest: [lw, lh] }
       }
       for (const s of this.guard.states) this.clear(s)

@@ -1,0 +1,17 @@
+{
+  "name": "@wittywilla/wittyvisualizer",
+  "version": "0.6.0",
+  "description": "WittyVisualizer for a web page, built from web/ when it is installed by commit.",
+  "license": "AGPL-3.0-or-later",
+  "private": true,
+  "type": "module",
+  "main": "./web/dist/index.js",
+  "types": "./web/dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./web/dist/index.d.ts", "default": "./web/dist/index.js" }
+  },
+  "files": ["web"],
+  "scripts": {
+    "prepare": "npm --prefix web ci && npm --prefix web run build"
+  }
+}

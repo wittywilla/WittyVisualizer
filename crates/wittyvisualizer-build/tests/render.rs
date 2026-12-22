@@ -8,7 +8,7 @@
 
 use std::path::PathBuf;
 use wgpu::util::DeviceExt;
-use witty_visualizer_core::guard::{self, GuardFile, Language, PROOF_SIZE, Proof, REDUCED, TILES};
+use witty_visualizer_core::guard::{self, Language, PROOF_SIZE, Programs, Proof, REDUCED, TILES};
 use witty_visualizer_core::safety::{GUARD, GUARD_CALM, GuardLimits};
 use witty_visualizer_core::uniforms::Uniforms;
 
@@ -474,7 +474,7 @@ struct Guard<'a> {
 impl<'a> Guard<'a> {
     fn new(bench: &'a Bench<'a>, size: (u32, u32)) -> Self {
         let g = bench.g;
-        let file = GuardFile::read(&dist("guard.json"), Language::Wgsl).expect("guard.json reads");
+        let file = Programs::new(Language::Wgsl);
         let layout = g.device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: None,
             entries: &[

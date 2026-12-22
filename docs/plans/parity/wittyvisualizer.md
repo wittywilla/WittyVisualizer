@@ -21,7 +21,7 @@ Where: **data** is this repository's `dist/`, `settings.json` and `witty.json`; 
 | VIS-013 | The effect's colours or the theme's accent | built | core, web. Client hands over its accent |
 | VIS-014 | Eight colour families | built | data, core |
 | VIS-015 | Calm mode, follows the device | built | core, web (also: only the fade between effects, no fading controls). Client hands over the device's setting |
-| VIS-016 | Flashing notice and flash guard | built | data (three passes), core (`guard::Proof`: nothing draws without it), web. Client runs the three passes and the proof, and drops its unguarded plain bars |
+| VIS-016 | Flashing notice and flash guard | built | core (the three passes are compiled in, and `guard::Proof`: nothing draws without it), web. Client runs the three passes and the proof, and drops its unguarded plain bars |
 | VIS-017 | Resolution | built | core |
 | VIS-018 | Holds the frame rate | built | core |
 | VIS-019 | Frame rate readout | built | core. Client says what it drew (`set_drawn`) |
@@ -47,7 +47,7 @@ Where: **data** is this repository's `dist/`, `settings.json` and `witty.json`; 
 | VIS-039 | Theme scope and settings page | built | `settings.json`; module API 7 has no theme scope |
 | VIS-040 | Web register hook | dropped | no module code runs in an app |
 | VIS-041 | Integration file | dropped | it declared versions for the old web part |
-| VIS-042 | Manifest | built | `witty.json` |
+| VIS-042 | Manifest | built | `witty.json`, with the view `visualizer` (still pictures of the effects, and how the web app reads the data) |
 | VIS-043 | One package for every system | built | WGSL and GLSL ES from one source |
 | VIS-044 | Remote and game controller | built | core (`Key::pad`), web `pad`. Web app: offer controller presses to `pad` first. Client |
 

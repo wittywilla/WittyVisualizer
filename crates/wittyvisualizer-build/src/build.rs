@@ -1,6 +1,6 @@
 //! Reads `src/` and makes every file of `dist/`, as text in memory.
 
-use crate::format::{EffectFile, MAX_COST, parse_effect};
+use crate::format::{EffectFile, MAX_COST, parse_effect, validate_user_shader};
 use crate::shader::{self, EFFECT, GUARD, TRANSITION};
 use serde_json::{Value, json};
 use std::path::Path;
@@ -38,6 +38,10 @@ pub fn load_effects(root: &Path) -> Result<Vec<EffectFile>, String> {
     let mut out = Vec::new();
     for f in files_in(&root.join("src/effects"), "glsl")? {
         let e = parse_effect(&read(&f)?, true).map_err(|e| format!("{}: {e}", f.display()))?;
+        // Apps give a module's shader to the graphics card only when it passes what an added one does.
+        if let Some(why) = validate_user_shader(&e.source) {
+            return Err(format!("{}: {why}", f.display()));
+        }
         if f.file_stem().and_then(|s| s.to_str()) != Some(e.info.id.as_str()) {
             return Err(format!("{}: the file should be named {}.glsl", f.display(), e.info.id));
         }
@@ -118,6 +122,11 @@ pub fn build(root: &Path) -> Result<Vec<(String, String)>, String> {
     files.push(("effects/entry.wgsl".into(), shader::entry_wgsl("effect")));
     files.push(("effects/entry.glsl".into(), shader::main_es("effect")));
     files.push(("effects/vertex.glsl".into(), shader::VERTEX_ES.into()));
+
+    // The view's page: a still picture of each effect.
+    for name in ["index.html", "preview.js"] {
+        files.push((name.into(), read(&root.join("src/view").join(name))?));
+    }
 
     let mut list = Vec::new();
     for e in &effects {

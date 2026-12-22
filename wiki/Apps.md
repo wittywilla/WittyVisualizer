@@ -20,7 +20,7 @@ In WebGL 2 the names are the bindings: the block `Frame`, and the samplers `iAud
 
 ## Changing effects, and the flash guard
 
-`dist/transitions.json` holds the four transitions (dissolve, fade, iris, sweep): a pass over two pictures. `dist/guard.json` holds the flash guard's three passes. Every picture goes through them on its way to the screen, whatever the effect is:
+`dist/transitions.json` holds the four transitions (dissolve, fade, iris, sweep): a pass over two pictures. The flash guard's three passes are part of the core (`guard::Programs`), not read from the module; `dist/guard.json` is the same text for reference. Every picture goes through them on its way to the screen, whatever the effect is:
 
 | Pass | Reads | Writes |
 |---|---|---|

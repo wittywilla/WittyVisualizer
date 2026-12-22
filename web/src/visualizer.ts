@@ -4,7 +4,7 @@
 // Puts the visualizer in an element of the page. It brings the core (WebAssembly), the drawing, the listening and the
 // controls together; what to draw and when, and what every press does, the core says.
 
-import init, { Visualizer, checkEffect, safeSettings, settingValues } from '../wasm/witty_visualizer.js'
+import init, { Visualizer, checkEffect, checkShader, safeSettings, settingValues } from '../wasm/witty_visualizer.js'
 import { Controls, STYLE, type Command, type View } from './controls.js'
 import { Gl, type Source } from './gl.js'
 import { listenTo, type SoundOptions } from './listen.js'
@@ -78,6 +78,12 @@ export async function mount(parent: HTMLElement, options: Options): Promise<Moun
   const files = options.files
   const [pack] = await Promise.all([options.pack ?? (files ? loadPack(files) : Promise.reject(new Error('The visualizer needs its files.'))), ready])
 
+  // A module's effect is held to what an added one is, before the graphics card sees it.
+  for (const e of pack.effects) {
+    const why = checkShader(e.glsl)
+    if (why) throw new Error(`The visualizer's effect "${e.id}" can't be used: ${why}`)
+  }
+
   const host = document.createElement('div')
   host.className = 'wittyvisualizer'
   host.style.width = host.style.height = '100%'
@@ -101,7 +107,7 @@ export async function mount(parent: HTMLElement, options: Options): Promise<Moun
   let place: Place = options.place ?? 'panel'
   const start = { deviceCalm: calmQuery.matches, software: gl?.software ?? true, place, seed: 1 + Math.floor(Math.random() * 0xffff_fffe) }
   const can = { fullScreen: true, ownEffects: options.own !== undefined, keys: options.showKeys ?? matchMedia('(hover: hover) and (pointer: fine)').matches }
-  const core = new Visualizer(pack.effectsJson, pack.transitionsJson, pack.palettesJson, pack.guardJson, settings, JSON.stringify(start), JSON.stringify(can))
+  const core = new Visualizer(pack.effectsJson, pack.transitionsJson, pack.palettesJson, settings, JSON.stringify(start), JSON.stringify(can))
 
   const sources: Source[] = pack.effects.map((e) => ({ id: e.id, glsl: e.glsl }))
   const failed = new Set<string>()

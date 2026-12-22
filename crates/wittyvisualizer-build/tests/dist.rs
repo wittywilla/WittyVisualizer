@@ -1,7 +1,7 @@
 //! The data in `dist/`: it is what the build makes, every shader is valid, and the pieces
 //! the apps join together do join.
 
-use witty_visualizer_core::guard::{GuardFile, Language};
+use witty_visualizer_core::guard::{Language, Programs};
 use wittyvisualizer_build::build::{build, load_effects};
 use wittyvisualizer_build::shader::{self, EFFECT};
 
@@ -84,9 +84,14 @@ fn transitions_and_guard_are_valid_passes() {
     }
     assert_eq!(g["limits"]["standard"]["deadBand"], 0.04);
     assert_eq!(g["limits"]["calm"]["rise"], 0.05);
-    for language in [Language::Wgsl, Language::Glsl] {
-        GuardFile::read(&dist_file("guard.json"), language).expect("the apps take it");
+    // The apps run their own copy of these, which has to be what this source builds.
+    for (language, key) in [(Language::Wgsl, "wgsl"), (Language::Glsl, "glsl")] {
+        let own = Programs::new(language);
+        for (x, text) in g["passes"].as_array().unwrap().iter().zip([own.reduce, own.guard, own.present]) {
+            assert_eq!(x[key].as_str().unwrap(), text, "{} {key}: copy it to witty-visualizer-core's guard folder", x["id"]);
+        }
     }
+    assert!(Programs::new(Language::Glsl).vertex == dist_file("effects/vertex.glsl"));
 }
 
 #[test]

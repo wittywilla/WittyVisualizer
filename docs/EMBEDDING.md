@@ -21,13 +21,19 @@ The module ships data. An app draws it, and everything it has to decide comes fr
 
 ### Build
 
-`web/` is a TypeScript package with no dependencies of its own. It is built the way the app's frame is:
+`web/` is a TypeScript package with no runtime dependencies. The app pins it by commit and builds it into itself:
+
+```json
+"@wittywilla/wittyvisualizer": "github:wittywilla/WittyVisualizer#<commit>"
+```
+
+Installing it runs the root `package.json`'s `prepare`, which builds `web/wasm` and `web/dist`; the machine that builds the app needs Rust with the `wasm32-unknown-unknown` target and `wasm-bindgen-cli` at the version in WittyMediaSDK's `Cargo.lock`. The package's entry is `web/dist/index.js`. In this repository itself:
 
 ```sh
 cd web && npm ci && npm run build   # wasm/ and dist/; WITTY_MODULE=<checkout> uses that WittyMediaSDK checkout
 ```
 
-`npm run build` needs Rust with the `wasm32-unknown-unknown` target and `wasm-bindgen-cli` at the version in WittyMediaSDK's `Cargo.lock`. The app takes `web/dist` and `web/wasm`, side by side, from the commit it pins (a script such as its `scripts/frame-wasm.mjs`), or names the folder in `package.json` as `"@wittywilla/wittyvisualizer": "file:…/WittyVisualizer/web"`. Vite finds the `.wasm` by itself. The page's policy needs `'wasm-unsafe-eval'` for scripts, which it has. Load the package with `import()` when someone first turns the visualizer on.
+Vite finds the `.wasm` by itself. The page's policy needs `'wasm-unsafe-eval'` for scripts, which it has. Load the package with `import()` when someone first turns the visualizer on.
 
 ### Mount
 
@@ -36,22 +42,28 @@ In `src/app/music`, a component that fills the place of the cover (or all of Now
 ```tsx
 import { useEffect, useRef } from 'react'
 import type { Mounted } from '@wittywilla/wittyvisualizer'
-import { BASE } from '../api/http'
+import { signViewAddress } from '../api/client.generated'
+import { BASE, type Http } from '../api/http'
 
-const FILES = `${BASE}/modules/wittyvisualizer/files/`
+// The module's data files are those of its view "visualizer": a signed address, which needs no cookie.
+async function moduleFiles(http: Http) {
+  const signed = await signViewAddress(http, 'wittyvisualizer', 'visualizer', { kind: 'files' })
+  const root = new URL(String(signed.url), new URL(BASE, location.href))
+  return async (path: string) => {
+    const r = await fetch(new URL(path, root), { credentials: 'omit' })
+    if (!r.ok) throw new Error(`${path}: ${r.status}`)
+    return r.text()
+  }
+}
 
-export function Visualizer({ engine, paused, person, settings, save, off }: Props) {
+export function Visualizer({ http, engine, paused, person, settings, save, off }: Props) {
   const place = useRef<HTMLDivElement>(null)
   const shown = useRef<Mounted | null>(null)
   useEffect(() => {
     let gone = false
     void import('@wittywilla/wittyvisualizer').then(async (v) => {
       const mounted = await v.mount(place.current!, {
-        files: async (path) => {
-          const r = await fetch(FILES + path, { credentials: 'include' })
-          if (!r.ok) throw new Error(`${path}: ${r.status}`)
-          return r.text()
-        },
+        files: await moduleFiles(http),
         media: () => engine.media.current,             // the element that plays now
         mayRoute: !/iP(hone|ad|od)/.test(navigator.userAgent),
         settings, save,                                 // see below
@@ -110,22 +122,34 @@ const save = ({ module, player }: Saved) => {
 
 Wait a moment before sending: a slider that is dragged calls `save` for every step. Anything missing or wrong becomes the default, and `notice` is false by default, so losing it shows the notice again. When they change on the settings page, call `mounted.setSettings(settings)`.
 
+## The module's data, and what is trusted
+
+`dist/` is data from an installed module, and an app treats it so:
+
+- **Format first.** `effects.json`, `transitions.json` and `palettes.json` each carry `"format": 1`. Any other is refused before anything in the file is used, by the web loader (`loadPack`) and by the core (`Catalogue::read`).
+- **Never run as code.** Nothing in it is run as script or as a program: JSON is parsed, shader text is handed to the graphics driver as a fragment shader and nowhere else. A file may be 256 KB at most, and the paths in `effects.json` can't leave the module's folder.
+- **Effects' shaders** are held to the small safe subset an added effect is held to before the graphics card compiles them: no `#` directives, arrays or endless loops, and a limit on the work for one pixel (`checkShader`, or `effect_file::validate_user_shader`). The module's build refuses one of its own that doesn't pass.
+- **What surrounds them** (`lib`, `entry`, the transitions, and the effects' vertex shader) is the module's signed package as it is, and is not checked beyond its size and format: a fragment shader can draw pixels and nothing else, and what it draws goes through the guard.
+- **The flash guard is not data.** Its three passes, their vertex shader, its limits and its proof are compiled into `witty-visualizer-core`. `dist/guard.json` is what the module's build made of `src/guard.glsl`, for reference and for the build's test that the two agree; no app draws with it.
+
+The module's view (`dist/index.html`) shows one still picture of each effect, with no sound and nothing moving.
+
 ## The native client
 
 `witty-visualizer` (data, session, gpu) and `witty-client/src/visualizer.rs` keep their shape; the session and every decision move to the core.
 
 ### 1. The files
 
-`Pack::load` keeps the shaders. The names, colours and the guard go to the core:
+`Pack::load` keeps the shaders of the effects and transitions. The names and colours go to the core, and the guard comes from it:
 
 ```rust
-use witty_visualizer_core::{guard::{GuardFile, Language}, session::Catalogue};
+use witty_visualizer_core::{guard::{Language, Programs}, session::Catalogue};
 
 let catalogue = Catalogue::read(&effects_json, &transitions_json, &palettes_json)?;
-let guard = GuardFile::read(&guard_json, Language::Wgsl)?; // reduce, guard, present
+let guard = Programs::new(Language::Wgsl); // reduce, guard, present: not read from the module
 ```
 
-`GuardFile` is format 2 of `guard.json`, with one pass more than before. An effect whose WGSL doesn't pass naga must not be in the catalogue either, as a plan names an effect by its place in it: take it out of both.
+The guard has one pass more than the client's old one. An effect whose WGSL doesn't pass naga must not be in the catalogue either, as a plan names an effect by its place in it: take it out of both.
 
 ### 2. The drawing
 

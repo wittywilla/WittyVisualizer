@@ -15,6 +15,14 @@
     "music"
   ],
   "settings": "settings.json",
+  "views": {
+    "visualizer": {
+      "root": "dist",
+      "title": "Visualizer",
+      "display": "dialog",
+      "fallback": false
+    }
+  },
   "extends": {
     "visualizer": {
       "effects": "dist/effects",

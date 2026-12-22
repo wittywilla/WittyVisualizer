@@ -7,13 +7,13 @@ import { test } from 'node:test'
 import { loadPack } from '../dist/pack.js'
 import { deviceStore } from '../dist/own.js'
 import { translator } from '../dist/words.js'
-import { Visualizer, checkEffect, initSync, safeSettings, settingValues } from '../wasm/witty_visualizer.js'
+import { Visualizer, checkEffect, checkShader, initSync, safeSettings, settingValues } from '../wasm/witty_visualizer.js'
 
 const file = (path) => readFile(new URL('../../dist/' + path, import.meta.url), 'utf8')
 initSync({ module: await readFile(new URL('../wasm/witty_visualizer_bg.wasm', import.meta.url)) })
 
-const make = (pack, settings = {}, guard = pack.guardJson) =>
-  new Visualizer(pack.effectsJson, pack.transitionsJson, pack.palettesJson, guard, safeSettings(JSON.stringify(settings)), '{"seed":5}', '{"ownEffects":true}')
+const make = (pack, settings = {}) =>
+  new Visualizer(pack.effectsJson, pack.transitionsJson, pack.palettesJson, safeSettings(JSON.stringify(settings)), '{"seed":5}', '{"ownEffects":true}')
 
 test('the module\'s own files are read whole', async () => {
   const pack = await loadPack(file)
@@ -23,22 +23,31 @@ test('the module\'s own files are read whole', async () => {
 })
 
 test('a missing or empty file, or a path out of the module, stops it', async () => {
-  await assert.rejects(loadPack((p) => (p === 'guard.json' ? Promise.reject(new Error('gone')) : file(p))))
-  await assert.rejects(loadPack(async (p) => (p === 'guard.json' ? '' : file(p))))
+  await assert.rejects(loadPack((p) => (p === 'palettes.json' ? Promise.reject(new Error('gone')) : file(p))))
+  await assert.rejects(loadPack(async (p) => (p === 'palettes.json' ? '' : file(p))))
   await assert.rejects(loadPack(async (p) => {
     const t = await file(p)
     return p === 'effects/effects.json' ? t.replace('../lib/lib.glsl', '../../secret') : t
   }))
 })
 
-test('a guard file with laxer limits is refused', async () => {
-  const pack = await loadPack(file)
-  make(pack).free()
-  const guard = JSON.parse(pack.guardJson)
-  guard.limits.standard.rise = 9
-  assert.throws(() => make(pack, {}, JSON.stringify(guard)))
-  guard.passes.pop()
-  assert.throws(() => make(pack, {}, JSON.stringify(guard)))
+test('a file of another format is refused', async () => {
+  for (const name of ['effects/effects.json', 'transitions.json', 'palettes.json']) {
+    await assert.rejects(loadPack(async (p) => (p === name ? (await file(p)).replace('"format": 1', '"format": 2') : file(p))), /format 2/, name)
+  }
+})
+
+test('the flash guard is the app\'s own: no file of the module\'s is read for it', async () => {
+  const read = []
+  const pack = await loadPack((p) => { read.push(p); return file(p) })
+  assert.ok(!read.includes('guard.json'))
+  const v = make(pack)
+  assert.ok(['vertex', 'reduce', 'guard', 'present'].every((id) => v.guardPass(id)))
+  v.free()
+})
+
+test('the module\'s own effects pass what an added one has to', async () => {
+  for (const e of (await loadPack(file)).effects) assert.equal(checkShader(e.glsl), undefined, e.id)
 })
 
 test('the core draws nothing until the notice was read and the guard proved', async () => {
