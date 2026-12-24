@@ -19,6 +19,8 @@ What changed in WittyVisualizer, newest first. What changed before it had a repo
 - **Hearth burns in tongues.** A sudden sound no longer sends a flat line up through the fire.
 - **The same controls everywhere.** The bar, the list of effects, the settings, the notice about moving lights, and what every key, remote and controller button does are the same in the web app and in the native apps.
 - **A stricter flash guard.** It now sees every pixel of the picture, so a flash can't hide in a fine pattern. It proves itself on your graphics card before anything is shown; where it can't, nothing is drawn.
+- **Never an empty box.** Where a browser can't draw the effects, plain words say so over the song's cover, or over a calm still picture.
+- **Ink Drift flows more calmly.** Its ink soaks in a little more slowly and its ring no longer jumps with every beat.
 - **A page of still pictures.** The module has a view that shows one still picture of each effect, silent and without movement.
 - **Every text ready to translate.** `dist/words.json` lists what the visualizer can say, for apps to translate.
 - **Your own effects in the web app.** A file is checked, tried where it can do no harm, and kept on your device.

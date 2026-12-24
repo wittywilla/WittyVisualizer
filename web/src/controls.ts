@@ -69,6 +69,12 @@ export const STYLE = `
 :host(:fullscreen) { width: 100% !important; height: 100% !important; }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 canvas[hidden] { display: none; }
+.stand-in { position: absolute; inset: 0; background:
+  radial-gradient(85% 75% at 22% 18%, rgb(82 104 168 / .8), transparent 72%),
+  radial-gradient(80% 85% at 82% 78%, rgb(38 118 120 / .7), transparent 72%),
+  radial-gradient(60% 60% at 68% 22%, rgb(112 84 158 / .55), transparent 70%), #0d1018; }
+.stand-in img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.stand-in[hidden], .stand-in img[hidden] { display: none; }
 .picture { position: absolute; inset: 0; outline: none; }
 .picture:focus-visible { box-shadow: inset 0 0 0 .1875rem #fff; }
 .over, .sheet { position: absolute; inset: 0; pointer-events: none; font-family: inherit; }

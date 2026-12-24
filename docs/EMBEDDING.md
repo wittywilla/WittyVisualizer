@@ -86,6 +86,7 @@ export function Visualizer({ http, engine, paused, person, settings, save, off }
 `place` needs a size: the visualizer fills it. `media` may give another element from song to song; it is asked twice a second.
 
 - **The button** that turns it on is the player's: `PLAYER_ICON` is its icon (24 x 24), "Turn the visualizer on" and "Turn the visualizer off" are its names, and `aria-pressed` says which. **V** does the same: while it is mounted it takes V itself, so the player only handles V while it isn't.
+- **Where nothing can be drawn** (no WebGL 2, or no guard), a card says so over the cover of what plays: give its address as `cover`, and `mounted.setCover(address)` with every new song. Without one, a calm still picture is shown.
 - **Full screen**: without `onPlace` the element goes full screen by itself (and covers the page where a browser has no full screen for elements). An app with a full screen of its own gives `onPlace(place)`, moves the element, and then calls `mounted.setPlace(place)`.
 - **Small**: mount with `place: 'mini'` in a thumbnail. It draws at 20 frames a second at most, and is one button, which asks for `full`.
 - **Keys** are taken at the window before the player sees them. One that is the visualizer's is stopped (`defaultPrevented`); any other goes on to the player. In the panel the arrows and letters stay the player's until the visualizer has the focus.
@@ -271,4 +272,4 @@ One that draws far too slowly, or was showing when the graphics card went away, 
 
 ## What nobody has tried yet
 
-This was compiled, not run: no browser and no graphics card has drawn with `web/` or proved the three-pass guard. The tests are written: `cargo test` here (the guard on a real card) and in the core, and `npm test` in `web/`.
+The guard and every effect ran on an NVIDIA card in Windows (Vulkan) and, in Chrome, on an Apple one. Nobody has tried Firefox, Safari, a phone, a television, or a graphics card by Intel or AMD. `cargo test` here and in the core, and `npm test` in `web/`, which draws in Chrome where there is one, are the way to try another.
