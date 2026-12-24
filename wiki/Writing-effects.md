@@ -61,13 +61,15 @@ A file you add is untrusted, so it's held to a small part of GLSL, and it's refu
 - Only functions and constants at the top level. A function can call only those above it.
 - No `#` directives, arrays, structs, `while`, `do`, `switch`, or textures except through the helpers.
 - Loops look like `for (int i = 0; i < 16; i++) { ... }` with plain numbers, run at most 64 times, and have a `{ }` body.
-- The worst case for one pixel has to be under 40,000 steps, counting loops within loops and calls within calls.
+- The worst case for one pixel has to be under 60,000 steps, counting loops within loops and calls within calls.
 - Up to 16 KB, plain ASCII. Up to 32 effects, kept on that device.
 
 It's then compiled by the app and drawn small in a throwaway graphics context, and refused if it won't compile or is far too slow. While running,
 one that upsets the graphics driver or stays far too slow is taken off the list.
 
-Whatever you write goes through the flash guard, so a flash you draw won't reach the screen as a flash. A pure red doesn't reach it either: it is shown as a rose, an orange or a pink of the same brightness.
+Whatever you write goes through the flash guard, so a flash you draw won't reach the screen as a flash.
+
+**Pure red is shown as raspberry red, because flashing red can trigger seizures.** It is as bright as you drew it, and a red that is nearly orange or pink goes a little further that way instead.
 
 An effect is one full-screen picture: there is no geometry. Draw lines and sparks by looking, for each pixel, at the few that are near it (see `src/effects/embers.glsl`).
 `own` is taken: it can't be an effect's id.
