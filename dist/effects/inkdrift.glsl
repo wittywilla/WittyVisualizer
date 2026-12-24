@@ -23,12 +23,12 @@ vec4 effect(vec2 uv) {
   float high = lately(0.7), loud = 0.6 * lately(0.2) + 0.4 * high;
   float at = atan(p.y, p.x) / TAU + 0.5;
   float shape = sin(at * PI);
-  float ring = 0.34 + 0.04 * beat + mix(0.115, 0.06, calm) * wave(at) * shape * intensity;
+  float ring = 0.34 + 0.015 * beat + mix(0.115, 0.06, calm) * wave(at) * shape * intensity;
   float d = abs(length(p) - ring);
-  vec3 ink = rose(palette(at * 0.5 + flow * 0.05)) * smoothstep(0.014, 0.003, d) * (1.0 + 0.95 * loud) * mix(1.0, 1.35, calm);
+  vec3 ink = rose(palette(at * 0.5 + flow * 0.05)) * smoothstep(0.02, 0.003, d) * (1.35 + 1.0 * loud) * mix(1.0, 1.35, calm);
   // A wider, slower ring at the edge, led by the highs, feeds the outer part of the swirl.
   float outerAt = 0.72 + 0.04 * sin(at * TAU * 3.0 + flow) + mix(0.1, 0.07, calm) * waveR(at) * shape * intensity;
   ink = max(ink, rose(palette(at * 0.5 + flow * 0.05 + 0.33)) * smoothstep(0.01, 0.002, abs(length(p) - outerAt)) * (1.3 + 1.8 * high));
   // Ink soaks in over a few pictures, so the ring trembles without flickering.
-  return vec4(max(old, mix(old, ink, mix(0.3, 0.24, calm))), 1.0);
+  return vec4(max(old, mix(old, ink, mix(0.2, 0.18, calm))), 1.0);
 }

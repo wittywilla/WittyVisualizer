@@ -103,7 +103,7 @@ fn effect(uv_4: vec2<f32>) -> vec4<f32> {
     let _e171 = wave(_e170);
     let _e173 = shape;
     let _e175 = global.iStyle;
-    ring = ((0.34f + (0.04f * _e161.w)) + (((mix(0.115f, 0.06f, _e167.y) * _e171) * _e173) * _e175.x));
+    ring = ((0.34f + (0.015f * _e161.w)) + (((mix(0.115f, 0.06f, _e167.y) * _e171) * _e173) * _e175.x));
     let _e180 = p_10;
     let _e182 = ring;
     d = abs((length(_e180) - _e182));
@@ -114,7 +114,7 @@ fn effect(uv_4: vec2<f32>) -> vec4<f32> {
     let _e198 = d;
     let _e203 = loud;
     let _e209 = global.iStyle;
-    ink = (((_e195 * smoothstep(0.014f, 0.003f, _e198)) * (1f + (0.95f * _e203))) * mix(1f, 1.35f, _e209.y));
+    ink = (((_e195 * smoothstep(0.02f, 0.003f, _e198)) * (1.35f + (1f * _e203))) * mix(1f, 1.35f, _e209.y));
     let _e216 = at;
     let _e221 = global.iTimes;
     let _e229 = global.iStyle;
@@ -136,6 +136,6 @@ fn effect(uv_4: vec2<f32>) -> vec4<f32> {
     let _e272 = old;
     let _e273 = ink;
     let _e276 = global.iStyle;
-    let _e281 = max(_e271, mix(_e272, _e273, vec3(mix(0.3f, 0.24f, _e276.y))));
+    let _e281 = max(_e271, mix(_e272, _e273, vec3(mix(0.2f, 0.18f, _e276.y))));
     return vec4<f32>(_e281.x, _e281.y, _e281.z, 1f);
 }
