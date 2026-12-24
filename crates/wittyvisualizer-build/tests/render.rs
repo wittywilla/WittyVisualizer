@@ -979,15 +979,15 @@ fn film(bench: &Bench, catalogue: &Catalogue, id: &str, calm: bool, seed: u64, s
 /// every effect's picture, however the flashes are spread over it. The guard would let no red flash out whatever an effect
 /// draws; one of the module's own shouldn't need that, as its reds would come out as other colours.
 /// `families` are the colour families it may use, all of them for none.
-fn judge(bench: &Bench, families: &[&str], seed: u64, seconds: u32, over: &mut Vec<String>) {
+fn judge(bench: &Bench, families: &[&str], seed: u64, seconds: u32, sounds: &[bool], over: &mut Vec<String>) {
     let mut catalogue = Catalogue::read(&dist("effects/effects.json"), &dist("transitions.json"), &dist("palettes.json")).unwrap();
     catalogue.palettes.retain(|p| families.is_empty() || families.contains(&p.id.as_str()));
     assert!(!catalogue.palettes.is_empty(), "no such colours: {families:?}");
-    let sounds = [false, true].map(|beats| heard(beats, seconds));
+    let sounds: Vec<_> = sounds.iter().map(|&beats| (beats, heard(beats, seconds))).collect();
     for id in effect_ids() {
         for calm in [false, true] {
-            for beats in [false, true] {
-                let film = film(bench, &catalogue, &id, calm, seed, &sounds[usize::from(beats)]);
+            for (beats, sound) in &sounds {
+                let film = film(bench, &catalogue, &id, calm, seed, sound);
                 assert!(film.len() > seconds as usize * 60 - 220, "{id} drew {} pictures", film.len());
                 let (general, red) = flashes(&film);
                 let line = format!("{id}, calm {calm}, beats {beats}, colours {families:?}, seed {seed}: {general} general, {red} red");
@@ -1005,9 +1005,9 @@ fn no_effect_flashes_over_a_quarter_of_the_picture() {
     let Some(g) = gpu() else { return };
     let bench = Bench::new(&g);
     let mut over = vec![];
-    judge(&bench, &[], 5, 7, &mut over);
-    // The reddest family, in the seconds in which it is.
-    judge(&bench, &["ember"], 5, 7, &mut over);
+    judge(&bench, &[], 5, 7, &[false, true], &mut over);
+    // The reddest family, for long enough to come to its reds: Lantern Knots had red flashes here once.
+    judge(&bench, &["ember"], 5, 20, &[false], &mut over);
     assert!(over.is_empty(), "{over:#?}");
 }
 
@@ -1020,10 +1020,10 @@ fn no_effect_flashes_in_minutes_of_music() {
     let bench = Bench::new(&g);
     let mut over = vec![];
     for seed in [1, 2] {
-        judge(&bench, &[], seed, 50, &mut over);
+        judge(&bench, &[], seed, 50, &[false, true], &mut over);
     }
     for family in ["ember", "neon"] {
-        judge(&bench, &[family], 5, 50, &mut over);
+        judge(&bench, &[family], 5, 50, &[false, true], &mut over);
     }
     assert!(over.is_empty(), "{over:#?}");
 }
