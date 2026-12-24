@@ -19,6 +19,26 @@ fn evenly(c_1: vec3<f32>, light: f32, k: f32) -> vec3<f32> {
     return (_e47 / vec3(max(1f, max(max(_e49.x, _e51.y), _e54.z))));
 }
 
+fn rose(c_3: vec3<f32>) -> vec3<f32> {
+    var c_4: vec3<f32>;
+    var lack: f32;
+
+    c_4 = c_3;
+    let _e27 = c_4;
+    let _e30 = c_4;
+    let _e33 = c_4;
+    let _e35 = c_4;
+    let _e39 = c_4;
+    let _e41 = c_4;
+    lack = max(0f, ((((0.38f * _e27.x) * _e30.x) - (_e33.y * _e35.y)) - (_e39.z * _e41.z)));
+    let _e47 = c_4;
+    let _e49 = c_4;
+    let _e54 = c_4;
+    let _e61 = lack;
+    let _e65 = sqrt(((max(_e49.yz, vec2(0f)) * max(_e54.yz, vec2(0f))) + vec2((0.5f * _e61))));
+    return vec3<f32>(_e47.x, _e65.x, _e65.y);
+}
+
 fn effect(uv_4: vec2<f32>) -> vec4<f32> {
     var uv_5: vec2<f32>;
     var p_10: vec2<f32>;
@@ -33,7 +53,7 @@ fn effect(uv_4: vec2<f32>) -> vec4<f32> {
     var age_2: f32;
     var heard: f32;
     var tone: f32;
-    var c_3: vec3<f32>;
+    var c_5: vec3<f32>;
 
     uv_5 = uv_4;
     let _e25 = uv_5;
@@ -80,20 +100,21 @@ fn effect(uv_4: vec2<f32>) -> vec4<f32> {
     let _e151 = tone;
     let _e152 = palette(_e151);
     let _e153 = pattern;
-    c_3 = (_e152 * _e153);
-    let _e156 = c_3;
+    c_5 = (_e152 * _e153);
+    let _e156 = c_5;
     let _e157 = tone;
     let _e160 = palette((_e157 + 0.4f));
     let _e163 = heard;
     let _e164 = heard;
-    c_3 = mix(_e156, (_e160 * 1.1f), vec3(((_e163 * _e164) * 0.8f)));
-    let _e170 = c_3;
+    c_5 = mix(_e156, (_e160 * 1.1f), vec3(((_e163 * _e164) * 0.8f)));
+    let _e170 = c_5;
     let _e174 = global.iStyle;
     let _e178 = evenly(_e170, 0.2f, (0.3f + (0.16f * _e174.y)));
-    c_3 = _e178;
-    let _e179 = c_3;
-    let _e182 = r;
-    c_3 = (_e179 * smoothstep(0.02f, 0.55f, _e182));
-    let _e185 = c_3;
-    return vec4<f32>(_e185.x, _e185.y, _e185.z, 1f);
+    let _e179 = rose(_e178);
+    c_5 = _e179;
+    let _e180 = c_5;
+    let _e183 = r;
+    c_5 = (_e180 * smoothstep(0.02f, 0.55f, _e183));
+    let _e186 = c_5;
+    return vec4<f32>(_e186.x, _e186.y, _e186.z, 1f);
 }

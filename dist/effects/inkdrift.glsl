@@ -17,7 +17,8 @@ vec4 effect(vec2 uv) {
   vec2 q = p * (1.012 + 0.012 * push);
   q = rot(0.012 + 0.016 * mid * intensity) * q + stir * (0.006 + 0.012 * level);
   vec3 old = prev(q / vec2(aspect, 1.0) + 0.5).rgb;
-  old = old * mix(0.9975, 0.9992, calm) - 0.001;
+  // It dries evenly, in its own colour.
+  old *= max(0.0, mix(0.9975, 0.9992, calm) - 0.001 / max(max(old.r, old.g), max(old.b, 0.002)));
 
   float high = lately(0.7), loud = 0.6 * lately(0.2) + 0.4 * high;
   float at = atan(p.y, p.x) / TAU + 0.5;

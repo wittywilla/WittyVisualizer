@@ -1,8 +1,38 @@
 // Horizon Run (horizon), generated: edit src/effects/horizon.glsl
 const float WIDE = 34.0, DEEP = 34.0;
+// The ground is kept from picture to picture in a corner of this effect's own last picture, in the alpha nobody sees:
+// two pixels for each place where lines meet, for sixteen bits. Column 0 is the middle. The first 35 rows are the
+// music as it rolls away, the next 35 the hills made of it.
+const vec2 KEPT = vec2(36.0, 70.0);
+float kept(float column, float row) {
+  vec2 at = vec2(column * 2.0 + 0.5, row + 0.5);
+  float high = floor(prev(at / resolution).a * 255.0 + 0.5), low = prev((at + vec2(1.0, 0.0)) / resolution).a * 255.0;
+  return max(high * 256.0 + low - 256.0, 0.0) / 65279.0;
+}
+float keep(float column, float row) {
+  if (row > 34.5) {
+    // Hills that come nearer at a walk, as high as the music that has got to them.
+    row -= 35.0;
+    float hill = noise(vec2(column * 0.45 + 7.0, row * 0.42 + time * 0.294));
+    return kept(column, row) * (0.55 + 0.95 * hill) * (0.68 + 0.32 * smoothstep(0.0, 5.0, column));
+  }
+  // Before there is a last picture: the last second as it is.
+  if (prev(vec2(0.5) / resolution).a < 0.002) return history(column / WIDE * 1.5, row / DEEP);
+  // The music goes from row to row, slowly and softening on its way, so no line jumps.
+  float from = 0.0;
+  if (row < 0.5) {
+    for (int i = 0; i < 16; i++) {
+      float s = (float(i) + 0.5) / 16.0;
+      from += history(column / WIDE * 1.5, s * 0.8) * (1.0 - cos(TAU * s)) / 16.0;
+    }
+  } else {
+    from = kept(column, row - 1.0);
+  }
+  return mix(kept(column, row), from, 1.0 - exp(-dt * 8.0));
+}
 vec3 land(float x, float row) {
   float z = 0.32 + (row / DEEP) * (row / DEEP) * 3.2;
-  float h = history(abs(x / WIDE - 0.5) * 2.0 * 0.75, row / DEEP);
+  float h = min(kept(abs(x - WIDE * 0.5), row + 35.0), 1.0);
   return vec3((x / WIDE - 0.5) * 3.1, -0.62 + h * h * 0.8 * (0.6 + 0.6 * intensity), z);
 }
 // Where a point of the landscape is on the screen; "effect" stretches x by 1.25.
@@ -30,7 +60,7 @@ vec2 wire(vec2 p, vec3 a, vec3 b) {
   vec2 sa = view(a), along = view(b) - sa, to = p - sa;
   float t = clamp(dot(to, along) / max(dot(along, along), 0.0000001), 0.0, 1.0);
   float z = mix(a.z, b.z, t);
-  float w = 0.0065 / max(z, 0.3) + 0.0012;
+  float w = 0.008125 / max(z, 0.3) + 0.0012;
   to -= along * t;
   float g = max(0.0, 1.0 - dot(to, to) / (w * w));
   return vec2(mix(a.y, b.y, t) + 0.62, smoothstep(3.5, 1.0, z) * g * g);
@@ -48,8 +78,8 @@ vec4 effect(vec2 uv) {
   c += sun * 0.09 * exp(-r * 4.5) * step(0.0, sky);
   // The wireframe. A row's lines are in a narrow band of columns at this pixel: the line across is in the
   // column the pixel is in, and a line going away only where it passes the pixel between two rows. A line is
-  // under a tenth of a column wide, which NEAR allows for.
-  const float NEAR = 0.12;
+  // under a seventh of a column wide, which NEAR allows for.
+  const float NEAR = 0.15;
   vec2 q = centred(uv) / vec2(1.25, 1.0);
   // Lines that meet or cross add up to little more than the brightest of them, so a joint is no dot and a
   // crowd of lines no white patch: "sum" is of their squares, and "high" their mean height by those.
@@ -61,11 +91,14 @@ vec4 effect(vec2 uv) {
     float hi = max(top / z0, top / z1) + 0.29;
     if (q.y < lo || q.y > hi) continue;
     float xa = (q.x * z0 / 3.1 + 0.5) * WIDE, xb = (q.x * z1 / 3.1 + 0.5) * WIDE;
+    // The corners the line across lies between; a line going away starts at one of them.
+    float x0 = floor(xa - NEAR);
+    vec3 corner0 = land(x0, fr), corner1 = land(x0 + 1.0, fr);
     for (int k = 0; k < 2; k++) {
-      float x = floor(xa - NEAR) + float(k);
+      float x = x0 + float(k);
       if (x > xa + NEAR) break;
       if (x >= 0.0 && x < WIDE) {
-        vec2 l = wire(q, land(x, fr), land(x + 1.0, fr));
+        vec2 l = k == 0 ? wire(q, corner0, corner1) : wire(q, corner1, land(x + 1.0, fr));
         float g = l.y * l.y;
         sum += g;
         high += l.x * g;
@@ -76,7 +109,7 @@ vec4 effect(vec2 uv) {
       float x = ceil(min(xa, xb) - NEAR) + float(k);
       if (x > last) break;
       if (x >= 0.0 && x <= WIDE) {
-        vec2 l = wire(q, land(x, fr), land(x, fr + 1.0));
+        vec2 l = wire(q, x == x0 ? corner0 : x == x0 + 1.0 ? corner1 : land(x, fr), land(x, fr + 1.0));
         float g = l.y * l.y;
         sum += g;
         high += l.x * g;
@@ -84,9 +117,16 @@ vec4 effect(vec2 uv) {
     }
   }
   if (sum > 0.0) {
-    vec3 tint = even(mix(palette(0.55 + flow * 0.015), palette(0.05 + flow * 0.015), smoothstep(0.02, 0.5, high / sum)));
+    // High ground has a warmer colour, and a beat warms all of it: a change of colour, not of light.
+    vec3 tint = even(mix(palette(0.55 + flow * 0.015), palette(0.05 + flow * 0.015), min(smoothstep(0.02, 0.5, high / sum) + 0.25 * beat, 1.0)));
     float light = min(1.1 * sqrt(sum), 1.0);
     c = mix(c, tint, light);
   }
-  return vec4(c, 1.0);
+  float corner = 1.0;
+  vec2 pixel = floor(uv * resolution);
+  if (pixel.x < KEPT.x && pixel.y < KEPT.y) {
+    float v = floor(clamp(keep(floor(pixel.x * 0.5), pixel.y), 0.0, 1.0) * 65279.0) + 256.0, high = floor(v / 256.0);
+    corner = (mod(pixel.x, 2.0) < 0.5 ? high : v - high * 256.0) / 255.0;
+  }
+  return vec4(c, corner);
 }

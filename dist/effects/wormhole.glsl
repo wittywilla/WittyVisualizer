@@ -4,6 +4,11 @@ vec3 evenly(vec3 c, float light, float k) {
   c *= pow(light / max(dot(c * c, vec3(0.2126, 0.7152, 0.0722)), 0.02), 0.5 * k);
   return c / max(1.0, max(max(c.r, c.g), c.b));
 }
+// A pure red counts as a flash far sooner than any other colour, and is held back for it: red is a rose or an ember here.
+vec3 rose(vec3 c) {
+  float lack = max(0.0, 0.38 * c.r * c.r - c.g * c.g - c.b * c.b);
+  return vec3(c.r, sqrt(max(c.gb, vec2(0.0)) * max(c.gb, vec2(0.0)) + 0.5 * lack));
+}
 vec4 effect(vec2 uv) {
   vec2 p = centred(uv);
   p += 0.22 * vec2(sin(flow * 0.37), cos(flow * 0.29));
@@ -23,7 +28,7 @@ vec4 effect(vec2 uv) {
   float tone = z * 0.045 + 0.08 * cos(a) + flow * 0.01;
   vec3 c = palette(tone) * pattern;
   c = mix(c, palette(tone + 0.4) * 1.1, heard * heard * 0.8);
-  c = evenly(c, 0.2, 0.3 + 0.16 * calm);
+  c = rose(evenly(c, 0.2, 0.3 + 0.16 * calm));
   // Far away is dark.
   c *= smoothstep(0.02, 0.55, r);
   return vec4(c, 1.0);

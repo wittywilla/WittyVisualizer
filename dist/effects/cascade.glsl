@@ -28,10 +28,10 @@ vec4 effect(vec2 uv) {
   float heat = pow(loud, 1.5);
   // The water keeps the light of the whole last second, and what is falling in it shows as colour.
   float body = smoothstep(0.05, 0.7, 0.5 * lately(x * 0.92) + 0.46 * peak(x * 0.92));
-  vec3 c = lit(palette(heat * 0.8 + x * 0.1 + flow * 0.02), mix(0.51, 0.46, calm) * body * mix(0.85 + 0.15 * heat, 1.0, 0.6 * calm));
+  vec3 c = lit(palette(heat * 0.65 + x * 0.1 + flow * 0.02), 0.44 * body * mix(0.93 + 0.07 * heat, 1.0, 0.6 * calm));
   // A thin crest where a sound began.
   float crest = smoothstep(0.08, 0.4, loud - history(x * 0.92, age + 0.025));
-  c += (1.0 - c) * palette(x * 0.1 + flow * 0.02 + 0.6) * crest * mix(0.16, 0.08, calm);
+  c += (1.0 - c) * palette(x * 0.1 + flow * 0.02 + 0.6) * crest * 0.08;
   c *= smoothstep(1.0, 0.6, uv.y) * 0.75 + 0.25;
   c *= smoothstep(1.0, 0.86, x);
   // A line of light marks now.

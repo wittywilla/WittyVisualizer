@@ -108,7 +108,7 @@ fn effect(uv_6: vec2<f32>) -> vec4<f32> {
     let _e26 = global.iView;
     px_2 = (1f / _e26.y);
     let _e33 = global.iStyle;
-    hold = (0.86f + (0.095f * _e33.y));
+    hold = (0.89f + (0.065f * _e33.y));
     let _e38 = uv_7;
     let _e39 = prev(_e38);
     let _e41 = hold;
@@ -154,7 +154,7 @@ fn effect(uv_6: vec2<f32>) -> vec4<f32> {
     let _e161 = tube;
     let _e166 = soft(((_e160 * _e161) * 1.6f), 1f);
     let _e169 = global.iStyle;
-    c_3 = max(_e158, mix(_e159, _e166, vec3(mix(0.8f, 0.36f, _e169.y))));
+    c_3 = max(_e158, mix(_e159, _e166, vec3(mix(0.6f, 0.36f, _e169.y))));
     let _e175 = c_3;
     let _e182 = global.iStyle;
     let _e188 = hold;
