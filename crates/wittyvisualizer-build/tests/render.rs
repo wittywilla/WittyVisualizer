@@ -828,6 +828,17 @@ fn music(t: f64, beats: bool) -> (f64, f64) {
     (left * loud, right * loud)
 }
 
+/// Seven seconds of the music, a sixtieth of a second at a time, as an app hears it.
+fn heard(beats: bool) -> Vec<Vec<i16>> {
+    (0..420 * 800)
+        .map(|i| music(f64::from(i) / 48_000.0, beats))
+        .flat_map(|(l, r)| [l, r].map(|v| (v.clamp(-1.0, 1.0) * 32_000.0) as i16))
+        .collect::<Vec<_>>()
+        .chunks(1600)
+        .map(<[i16]>::to_vec)
+        .collect()
+}
+
 /// When a value has turned by `step` or more: two turns are a flash.
 fn turns(values: &[f64], step: f64, counts: impl Fn(usize, usize) -> bool) -> Vec<usize> {
     let (mut low, mut high, mut dir) = (0, 0, 0);
@@ -862,6 +873,9 @@ fn flashes(film: &[Vec<[f64; 3]>]) -> (usize, usize) {
         let general = turns(&light, 0.1, |a, b| light[a].min(light[b]) < 0.8);
         let reds = turns(&red, 20.0 / 320.0, |a, b| pure(a) || pure(b));
         for (had, turns) in had.iter_mut().zip([general, reds]) {
+            if turns.len() < 2 {
+                continue;
+            }
             for (second, had) in had.iter_mut().enumerate() {
                 let n = turns.iter().filter(|t| (second..second + 60).contains(t)).count() / 2;
                 (1..=n.min(11)).for_each(|n| had[n] += 1);
@@ -877,7 +891,7 @@ fn the_flash_count_sees_a_strobe_over_a_quarter_of_the_picture() {
     let film = |share: usize, on: [f64; 3], pictures: usize| -> Vec<Vec<[f64; 3]>> {
         (0..120)
             .map(|n| {
-                let lit = n / pictures % 2 == 0;
+                let lit = (n / pictures).is_multiple_of(2);
                 (0..PARTS.0 * PARTS.1).map(|i| if lit && i * 100 < PARTS.0 * PARTS.1 * share { on } else { [0.0; 3] }).collect()
             })
             .collect()
@@ -890,7 +904,7 @@ fn the_flash_count_sees_a_strobe_over_a_quarter_of_the_picture() {
 }
 
 /// What the screen shows of an effect from the third to the seventh second of made-up music, as an app runs it.
-fn film(bench: &Bench, catalogue: &Catalogue, id: &str, calm: bool, beats: bool) -> Vec<Vec<[f64; 3]>> {
+fn film(bench: &Bench, catalogue: &Catalogue, id: &str, calm: bool, sound: &[Vec<i16>]) -> Vec<Vec<[f64; 3]>> {
     let settings = Settings {
         notice: true,
         on: true,
@@ -918,14 +932,9 @@ fn film(bench: &Bench, catalogue: &Catalogue, id: &str, calm: bool, beats: bool)
     let light: Vec<f64> = (0..256).map(|v| (f64::from(v) / 255.0).powf(2.2)).collect();
     let mut film = vec![];
     let mut drawn = 0;
-    for n in 0..420 {
-        let t = f64::from(n) / 60.0;
-        let samples: Vec<i16> = (0..800)
-            .map(|i| music(t + f64::from(i) / 48_000.0, beats))
-            .flat_map(|(l, r)| [l, r].map(|v| (v.clamp(-1.0, 1.0) * 32_000.0) as i16))
-            .collect();
-        tap.write(&samples);
-        let Some(plan) = session.tick(t + 1.0) else { continue };
+    for (n, samples) in sound.iter().enumerate() {
+        tap.write(samples);
+        let Some(plan) = session.tick(1.0 + n as f64 / 60.0) else { continue };
         bench.hear(plan.audio);
         let mut u = plan.uniforms;
         (u.width, u.height) = (SMALL.0 as f32, SMALL.1 as f32);
@@ -937,7 +946,7 @@ fn film(bench: &Bench, catalogue: &Catalogue, id: &str, calm: bool, beats: bool)
         }
         let px = read(bench.g, &guard.out, SMALL.0, SMALL.1);
         let mut parts = vec![[0.0; 3]; PARTS.0 * PARTS.1];
-        for (i, p) in px.chunks_exact(4).enumerate() {
+        for (i, p) in px.as_chunks::<4>().0.iter().enumerate() {
             let (x, y) = (i % SMALL.0 as usize, i / SMALL.0 as usize);
             let part = &mut parts[y / 4 * PARTS.0 + x / 4];
             (0..3).for_each(|c| part[c] += light[p[c] as usize] / 16.0);
@@ -954,11 +963,12 @@ fn no_effect_flashes_over_a_quarter_of_the_picture() {
     let Some(g) = gpu() else { return };
     let bench = Bench::new(&g);
     let catalogue = Catalogue::read(&dist("effects/effects.json"), &dist("transitions.json"), &dist("palettes.json")).unwrap();
+    let sounds = [false, true].map(heard);
     let mut over = vec![];
     for id in effect_ids() {
         for calm in [false, true] {
             for beats in [false, true] {
-                let film = film(&bench, &catalogue, &id, calm, beats);
+                let film = film(&bench, &catalogue, &id, calm, &sounds[usize::from(beats)]);
                 assert!(film.len() > 200, "{id} drew {} pictures", film.len());
                 let (general, red) = flashes(&film);
                 println!("{id}, calm {calm}, beats {beats}: {general} general, {red} red");
