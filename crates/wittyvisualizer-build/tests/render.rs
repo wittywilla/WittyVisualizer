@@ -7,9 +7,13 @@
 //! of numbers.
 
 use std::path::PathBuf;
+use std::sync::Arc;
 use wgpu::util::DeviceExt;
 use witty_visualizer_core::guard::{self, Language, PROOF_SIZE, Programs, Proof, REDUCED, TILES};
 use witty_visualizer_core::safety::{FlashGuard, GUARD, GUARD_CALM, GuardLimits, flash_metric_of_light, worst_flashes_per_second};
+use witty_visualizer_core::session::{Catalogue, Playback, Session, Source, Start};
+use witty_visualizer_core::settings::{Calm, Settings};
+use witty_visualizer_core::tap::SampleTap;
 use witty_visualizer_core::uniforms::Uniforms;
 
 const W: u32 = 512;
@@ -107,6 +111,7 @@ fn uniforms(time: f32, palette: usize) -> Vec<u8> {
 
 struct Bench<'a> {
     g: &'a Gpu,
+    sound: wgpu::Texture,
     audio: wgpu::TextureView,
     sampler: wgpu::Sampler,
     layout: wgpu::BindGroupLayout,
@@ -151,12 +156,6 @@ fn sampler_of(g: &Gpu, linear: bool) -> wgpu::Sampler {
 impl<'a> Bench<'a> {
     fn new(g: &'a Gpu) -> Self {
         let tex = texture(g, 512, 68, wgpu::TextureFormat::R8Unorm);
-        g.queue.write_texture(
-            tex.as_image_copy(),
-            &audio_rows(),
-            wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(512), rows_per_image: Some(68) },
-            wgpu::Extent3d { width: 512, height: 68, depth_or_array_layers: 1 },
-        );
         let layout = g.device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: None,
             entries: &[
@@ -169,14 +168,67 @@ impl<'a> Bench<'a> {
                 entry(3, wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering)),
             ],
         });
-        Bench {
+        let bench = Bench {
             g,
             audio: tex.create_view(&Default::default()),
+            sound: tex,
             sampler: sampler_of(g, true),
             layout,
             lib: dist("lib/lib.wgsl"),
             entry: dist("effects/entry.wgsl"),
+        };
+        bench.hear(&audio_rows());
+        bench
+    }
+
+    /// The numbers of the sound the next picture is drawn from.
+    fn hear(&self, rows: &[u8]) {
+        self.g.queue.write_texture(
+            self.sound.as_image_copy(),
+            rows,
+            wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(512), rows_per_image: Some(68) },
+            wgpu::Extent3d { width: 512, height: 68, depth_or_array_layers: 1 },
+        );
+    }
+
+    fn effect_pipeline(&self, id: &str) -> wgpu::RenderPipeline {
+        self.pipeline(&format!("{}\n{}\n{}", self.lib, dist(&format!("effects/{id}.wgsl")), self.entry), &self.layout)
+    }
+
+    /// Draws one picture of an effect; `last` is its picture before.
+    fn draw(&self, pipe: &wgpu::RenderPipeline, block: &[u8], last: &wgpu::Texture, to: &wgpu::Texture) {
+        let [last, to] = [last, to].map(|t| t.create_view(&Default::default()));
+        let buf = self.g.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: None,
+            contents: block,
+            usage: wgpu::BufferUsages::UNIFORM,
+        });
+        let bind = self.g.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: None,
+            layout: &self.layout,
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: buf.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&self.audio) },
+                wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::TextureView(&last) },
+                wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::Sampler(&self.sampler) },
+            ],
+        });
+        let mut enc = self.g.device.create_command_encoder(&Default::default());
+        {
+            let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: &to,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store },
+                })],
+                ..Default::default()
+            });
+            pass.set_pipeline(pipe);
+            pass.set_bind_group(0, &bind, &[]);
+            pass.draw(0..3, 0..1);
         }
+        self.g.queue.submit([enc.finish()]);
     }
 
     fn pipeline(&self, source: &str, layout: &wgpu::BindGroupLayout) -> wgpu::RenderPipeline {
@@ -218,55 +270,11 @@ impl<'a> Bench<'a> {
 
     // Draws an effect for a number of frames (feedback needs them) and gives the last picture.
     fn effect(&self, id: &str, frames: usize, palette: usize) -> Vec<u8> {
-        let source = format!("{}\n{}\n{}", self.lib, dist(&format!("effects/{id}.wgsl")), self.entry);
-        let pipeline = self.pipeline(&source, &self.layout);
-        let targets = [texture(self.g, W, H, wgpu::TextureFormat::Rgba8Unorm), texture(self.g, W, H, wgpu::TextureFormat::Rgba8Unorm)];
-        let views: Vec<_> = targets.iter().map(|t| t.create_view(&Default::default())).collect();
-        let mut enc = self.g.device.create_command_encoder(&Default::default());
-        for t in &views {
-            drop(enc.begin_render_pass(&wgpu::RenderPassDescriptor {
-                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: t,
-                    depth_slice: None,
-                    resolve_target: None,
-                    ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store },
-                })],
-                ..Default::default()
-            }));
-        }
-        self.g.queue.submit([enc.finish()]);
+        let pipeline = self.effect_pipeline(id);
+        // A new texture is black.
+        let targets = [0, 1].map(|_| texture(self.g, W, H, wgpu::TextureFormat::Rgba8Unorm));
         for n in 0..frames {
-            let buf = self.g.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: None,
-                contents: &uniforms(2.0 + n as f32 / 60.0, palette),
-                usage: wgpu::BufferUsages::UNIFORM,
-            });
-            let bind = self.g.device.create_bind_group(&wgpu::BindGroupDescriptor {
-                label: None,
-                layout: &self.layout,
-                entries: &[
-                    wgpu::BindGroupEntry { binding: 0, resource: buf.as_entire_binding() },
-                    wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&self.audio) },
-                    wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::TextureView(&views[n % 2]) },
-                    wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::Sampler(&self.sampler) },
-                ],
-            });
-            let mut enc = self.g.device.create_command_encoder(&Default::default());
-            {
-                let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
-                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                        view: &views[(n + 1) % 2],
-                        depth_slice: None,
-                        resolve_target: None,
-                        ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store },
-                    })],
-                    ..Default::default()
-                });
-                pass.set_pipeline(&pipeline);
-                pass.set_bind_group(0, &bind, &[]);
-                pass.draw(0..3, 0..1);
-            }
-            self.g.queue.submit([enc.finish()]);
+            self.draw(&pipeline, &uniforms(2.0 + n as f32 / 60.0, palette), &targets[n % 2], &targets[(n + 1) % 2]);
         }
         read(self.g, &targets[frames % 2], W, H)
     }
@@ -549,12 +557,21 @@ impl<'a> Guard<'a> {
             wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w * 4), rows_per_image: Some(h) },
             wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
         );
-        let (was, now) = (self.flip, 1 - self.flip);
-        self.pass(0, block, &self.picture, &self.states[was], &self.reduced);
-        self.pass(1, block, &self.reduced, &self.states[was], &self.states[now]);
-        self.pass(2, block, &self.picture, &self.states[now], &self.out);
-        self.flip = now;
+        self.flip = self.held(&self.picture, block);
         read(self.bench.g, &self.out, w, h)
+    }
+
+    /// The same for a picture that is on the graphics card already: `out` is what the screen shows.
+    fn run(&mut self, picture: &wgpu::Texture, block: &[u8]) {
+        self.flip = self.held(picture, block);
+    }
+
+    fn held(&self, picture: &wgpu::Texture, block: &[u8]) -> usize {
+        let (was, now) = (self.flip, 1 - self.flip);
+        self.pass(0, block, picture, &self.states[was], &self.reduced);
+        self.pass(1, block, &self.reduced, &self.states[was], &self.states[now]);
+        self.pass(2, block, picture, &self.states[now], &self.out);
+        now
     }
 }
 
@@ -774,4 +791,182 @@ fn the_real_guard_gives_its_proof_and_one_that_lets_everything_through_does_not(
         let _ = proof.shown(&picture);
     }
     assert!(proof.finish().is_err());
+}
+
+/// The parts of the picture whose light is followed: fine enough that a line passing over one counts.
+const PARTS: (usize, usize) = (64, 40);
+/// The picture the flashes are counted in: four by four pixels to a part.
+const SMALL: (u32, u32) = (256, 160);
+
+/// Made-up music, 120 beats a minute: a kick, a bass, a chord that moves, hats and slow swells. With `beats` the same,
+/// louder, comes in four hard bursts a second. Nothing plays.
+fn music(t: f64, beats: bool) -> (f64, f64) {
+    let two = std::f64::consts::TAU;
+    let beat = t * 2.0;
+    let since = t % 0.5;
+    let root = [55.0, 65.4, 49.0, 73.4][(beat / 4.0) as usize % 4];
+    let half = (beat * 2.0).fract();
+    let kick = (two * (48.0 * since + 3.93 * (1.0 - (-since * 28.0).exp()))).sin() * (-since * 11.0).exp() * 0.9;
+    let bass = (two * root * t).sin() * 0.2 * (0.6 + 0.4 * (-half * 3.0).exp());
+    let chord = [4.0, 5.0, 6.0].map(|n| (two * root * n * t + n).sin()).iter().sum::<f64>() * 0.07;
+    let hat = (t * 91345.7).sin() * (t * 73123.3).sin() * (-half * 18.0).exp() * 0.13;
+    let (mut left, mut right) = (kick + bass + chord + hat * 0.7, kick + bass + chord * 0.8 + hat);
+    for i in 0..18 {
+        let n = f64::from(i);
+        let swell = 0.5 + 0.5 * (t * (0.9 + n * 0.37) + n * 2.1).sin();
+        let v = (two * 90.0 * 1.3f64.powf(n) * t + n).sin() * swell * swell * 0.11 / (1.0 + n * 0.22);
+        left += v;
+        right += if i % 2 == 1 { v } else { -v * 0.6 };
+    }
+    let loud = if !beats {
+        1.0
+    } else if (t * 4.0).fract() < 0.35 {
+        1.5
+    } else {
+        0.0
+    };
+    (left * loud, right * loud)
+}
+
+/// When a value has turned by `step` or more: two turns are a flash.
+fn turns(values: &[f64], step: f64, counts: impl Fn(usize, usize) -> bool) -> Vec<usize> {
+    let (mut low, mut high, mut dir) = (0, 0, 0);
+    let mut at = vec![];
+    for (i, v) in values.iter().enumerate() {
+        if dir >= 0 && *v > values[high] {
+            high = i;
+        }
+        if dir <= 0 && *v < values[low] {
+            low = i;
+        }
+        if dir >= 0 && values[high] - v >= step && counts(high, i) {
+            at.push(i);
+            (dir, low) = (-1, i);
+        } else if dir <= 0 && v - values[low] >= step && counts(low, i) {
+            at.push(i);
+            (dir, high) = (1, i);
+        }
+    }
+    at
+}
+
+/// How many flashes a quarter of the picture has within one second, each part counted by itself, whether or not they
+/// flash together: general flashes (a tenth of the light, the darker side below 0.8) and red ones (to or from a
+/// saturated red). `film` is one picture after another, 60 a second, as the light of each part.
+fn flashes(film: &[Vec<[f64; 3]>]) -> (usize, usize) {
+    let mut had = [vec![[0usize; 12]; film.len()], vec![[0usize; 12]; film.len()]];
+    for part in 0..PARTS.0 * PARTS.1 {
+        let light: Vec<f64> = film.iter().map(|p| 0.2126 * p[part][0] + 0.7152 * p[part][1] + 0.0722 * p[part][2]).collect();
+        let red: Vec<f64> = film.iter().map(|p| (p[part][0] - p[part][1] - p[part][2]).max(0.0)).collect();
+        let pure = |i: usize| film[i][part][0] >= 0.8 * film[i][part].iter().sum::<f64>();
+        let general = turns(&light, 0.1, |a, b| light[a].min(light[b]) < 0.8);
+        let reds = turns(&red, 20.0 / 320.0, |a, b| pure(a) || pure(b));
+        for (had, turns) in had.iter_mut().zip([general, reds]) {
+            for (second, had) in had.iter_mut().enumerate() {
+                let n = turns.iter().filter(|t| (second..second + 60).contains(t)).count() / 2;
+                (1..=n.min(11)).for_each(|n| had[n] += 1);
+            }
+        }
+    }
+    let [general, red] = had.map(|had| (1..12).rev().find(|n| had.iter().any(|h| h[*n] * 4 >= PARTS.0 * PARTS.1)).unwrap_or(0));
+    (general, red)
+}
+
+#[test]
+fn the_flash_count_sees_a_strobe_over_a_quarter_of_the_picture() {
+    let film = |share: usize, on: [f64; 3], pictures: usize| -> Vec<Vec<[f64; 3]>> {
+        (0..120)
+            .map(|n| {
+                let lit = n / pictures % 2 == 0;
+                (0..PARTS.0 * PARTS.1).map(|i| if lit && i * 100 < PARTS.0 * PARTS.1 * share { on } else { [0.0; 3] }).collect()
+            })
+            .collect()
+    };
+    assert_eq!(flashes(&film(30, [0.5; 3], 6)).0, 5);
+    assert_eq!(flashes(&film(30, [0.5; 3], 15)).0, 2);
+    assert_eq!(flashes(&film(20, [0.5; 3], 6)), (0, 0));
+    assert_eq!(flashes(&film(30, [0.09; 3], 6)), (0, 0));
+    assert_eq!(flashes(&film(30, [0.4, 0.02, 0.02], 15)).1, 2);
+}
+
+/// What the screen shows of an effect from the third to the seventh second of made-up music, as an app runs it.
+fn film(bench: &Bench, catalogue: &Catalogue, id: &str, calm: bool, beats: bool) -> Vec<Vec<[f64; 3]>> {
+    let settings = Settings {
+        notice: true,
+        on: true,
+        effect: Some(id.into()),
+        random: false,
+        calm: if calm { Calm::On } else { Calm::Off },
+        ..Settings::default()
+    };
+    let mut session = Session::new(catalogue.clone(), settings, &Start { seed: 5, ..Start::default() });
+    session.set_playback(Playback::Playing);
+    let mut proof = Proof::new();
+    let mut prover = Guard::new(bench, PROOF_SIZE);
+    while let Some(p) = proof.picture() {
+        let shown = prover.show(&p, &proof.block());
+        proof.shown(&shown).unwrap();
+    }
+    session.set_guard(Ok(proof.finish().unwrap()));
+    let tap = Arc::new(SampleTap::new());
+    session.listen(Source::Tap(tap.clone()));
+    tap.set_rate(48_000);
+
+    let pipe = bench.effect_pipeline(id);
+    let mut guard = Guard::new(bench, SMALL);
+    let pictures = [0, 1].map(|_| texture(bench.g, SMALL.0, SMALL.1, wgpu::TextureFormat::Rgba8Unorm));
+    let light: Vec<f64> = (0..256).map(|v| (f64::from(v) / 255.0).powf(2.2)).collect();
+    let mut film = vec![];
+    let mut drawn = 0;
+    for n in 0..420 {
+        let t = f64::from(n) / 60.0;
+        let samples: Vec<i16> = (0..800)
+            .map(|i| music(t + f64::from(i) / 48_000.0, beats))
+            .flat_map(|(l, r)| [l, r].map(|v| (v.clamp(-1.0, 1.0) * 32_000.0) as i16))
+            .collect();
+        tap.write(&samples);
+        let Some(plan) = session.tick(t + 1.0) else { continue };
+        bench.hear(plan.audio);
+        let mut u = plan.uniforms;
+        (u.width, u.height) = (SMALL.0 as f32, SMALL.1 as f32);
+        bench.draw(&pipe, &u.to_std140_bytes(), &pictures[drawn % 2], &pictures[(drawn + 1) % 2]);
+        drawn += 1;
+        guard.run(&pictures[drawn % 2], &guard::block(plan.guard, plan.dt, SMALL.0, SMALL.1));
+        if n < 120 {
+            continue;
+        }
+        let px = read(bench.g, &guard.out, SMALL.0, SMALL.1);
+        let mut parts = vec![[0.0; 3]; PARTS.0 * PARTS.1];
+        for (i, p) in px.chunks_exact(4).enumerate() {
+            let (x, y) = (i % SMALL.0 as usize, i / SMALL.0 as usize);
+            let part = &mut parts[y / 4 * PARTS.0 + x / 4];
+            (0..3).for_each(|c| part[c] += light[p[c] as usize] / 16.0);
+        }
+        film.push(parts);
+    }
+    film
+}
+
+#[test]
+fn no_effect_flashes_over_a_quarter_of_the_picture() {
+    // At most three general flashes a second and no red one: the limits of WCAG 2.3.1, held by every effect's shown
+    // picture, however the flashes are spread over it. It is one piece of music, on one screen's worth of light.
+    let Some(g) = gpu() else { return };
+    let bench = Bench::new(&g);
+    let catalogue = Catalogue::read(&dist("effects/effects.json"), &dist("transitions.json"), &dist("palettes.json")).unwrap();
+    let mut over = vec![];
+    for id in effect_ids() {
+        for calm in [false, true] {
+            for beats in [false, true] {
+                let film = film(&bench, &catalogue, &id, calm, beats);
+                assert!(film.len() > 200, "{id} drew {} pictures", film.len());
+                let (general, red) = flashes(&film);
+                println!("{id}, calm {calm}, beats {beats}: {general} general, {red} red");
+                if general > 3 || red > 0 {
+                    over.push(format!("{id} (calm {calm}, beats {beats}): {general} general, {red} red"));
+                }
+            }
+        }
+    }
+    assert!(over.is_empty(), "{over:#?}");
 }
