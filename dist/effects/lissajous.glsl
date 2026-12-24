@@ -4,6 +4,11 @@ vec3 soft(vec3 c, float most) {
   float top = max(max(c.r, c.g), max(c.b, 0.0001));
   return c * (most * (1.0 - exp(-top / most)) / top);
 }
+// A pure red counts as a flash far sooner than any other colour, and is held back for it: red is a rose or an ember here.
+vec3 rose(vec3 c) {
+  float lack = max(0.0, 0.38 * c.r * c.r - c.g * c.g - c.b * c.b);
+  return vec3(c.r, sqrt(max(c.gb, vec2(0.0)) * max(c.gb, vec2(0.0)) + 0.5 * lack));
+}
 vec2 knot(float x) {
   // Left against a moment later on the right: loops open up even in a mono recording.
   vec2 s = vec2(waveL(x), waveR(fract(x + 0.07)));
@@ -29,7 +34,7 @@ vec4 effect(vec2 uv) {
     float g = max(0.0, 1.0 - r * r);
     float s = bright * g * g;
     sum += s * s;
-    light += palette(f * 0.8 + flow * 0.04) * s * s;
+    light += rose(palette(f * 0.8 + flow * 0.04)) * s * s;
     a = b;
   }
   // The beam warms the glass over a few pictures, so a knot that jumps doesn't flicker.

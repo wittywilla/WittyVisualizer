@@ -17,6 +17,26 @@ fn soft(c_1: vec3<f32>, most: f32) -> vec3<f32> {
     return (_e38 * ((_e39 * (1f - exp((-(_e41) / _e43)))) / _e48));
 }
 
+fn rose(c_3: vec3<f32>) -> vec3<f32> {
+    var c_4: vec3<f32>;
+    var lack: f32;
+
+    c_4 = c_3;
+    let _e27 = c_4;
+    let _e30 = c_4;
+    let _e33 = c_4;
+    let _e35 = c_4;
+    let _e39 = c_4;
+    let _e41 = c_4;
+    lack = max(0f, ((((0.38f * _e27.x) * _e30.x) - (_e33.y * _e35.y)) - (_e39.z * _e41.z)));
+    let _e47 = c_4;
+    let _e49 = c_4;
+    let _e54 = c_4;
+    let _e61 = lack;
+    let _e65 = sqrt(((max(_e49.yz, vec2(0f)) * max(_e54.yz, vec2(0f))) + vec2((0.5f * _e61))));
+    return vec3<f32>(_e47.x, _e65.x, _e65.y);
+}
+
 fn knot(x_14: f32) -> vec2<f32> {
     var x_15: f32;
     var s_1: vec2<f32>;
@@ -107,26 +127,27 @@ fn effect(uv_4: vec2<f32>) -> vec4<f32> {
             let _e130 = f_1;
             let _e133 = global.iTimes;
             let _e138 = palette(((_e130 * 0.8f) + (_e133.y * 0.04f)));
-            let _e139 = s_2;
-            let _e141 = s_2;
-            light = (_e129 + ((_e138 * _e139) * _e141));
-            let _e144 = b_2;
-            a_5 = _e144;
+            let _e139 = rose(_e138);
+            let _e140 = s_2;
+            let _e142 = s_2;
+            light = (_e129 + ((_e139 * _e140) * _e142));
+            let _e145 = b_2;
+            a_5 = _e145;
         }
         continuing {
             let _e73 = i_2;
             i_2 = (_e73 + 1i);
         }
     }
-    let _e145 = old;
     let _e146 = old;
-    let _e147 = light;
-    let _e148 = sum;
-    let _e157 = soft(((_e147 / vec3(sqrt(max(_e148, 0.0001f)))) * 3.2f), 1f);
-    let _e160 = global.iStyle;
-    light = max(_e145, mix(_e146, _e157, vec3(mix(0.7f, 0.55f, _e160.y))));
-    let _e166 = light;
-    let _e172 = hold;
-    let _e175 = (_e166 + (vec3<f32>(0.02f, 0.02f, 0.04f) * (1f - _e172)));
-    return vec4<f32>(_e175.x, _e175.y, _e175.z, 1f);
+    let _e147 = old;
+    let _e148 = light;
+    let _e149 = sum;
+    let _e158 = soft(((_e148 / vec3(sqrt(max(_e149, 0.0001f)))) * 3.2f), 1f);
+    let _e161 = global.iStyle;
+    light = max(_e146, mix(_e147, _e158, vec3(mix(0.7f, 0.55f, _e161.y))));
+    let _e167 = light;
+    let _e173 = hold;
+    let _e176 = (_e167 + (vec3<f32>(0.02f, 0.02f, 0.04f) * (1f - _e173)));
+    return vec4<f32>(_e176.x, _e176.y, _e176.z, 1f);
 }

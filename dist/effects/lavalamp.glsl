@@ -5,6 +5,11 @@ float lately(float x) {
   return 0.0538 * (history(x, 0.143) + history(x, 0.857)) + 0.1746 * (history(x, 0.286) + history(x, 0.714))
     + 0.2716 * (history(x, 0.429) + history(x, 0.571));
 }
+// A pure red counts as a flash far sooner than any other colour, and is held back for it: red is a rose or an ember here.
+vec3 rose(vec3 c) {
+  float lack = max(0.0, 0.38 * c.r * c.r - c.g * c.g - c.b * c.b);
+  return vec3(c.r, sqrt(max(c.gb, vec2(0.0)) * max(c.gb, vec2(0.0)) + 0.5 * lack));
+}
 vec4 effect(vec2 uv) {
   vec2 p = centred(uv);
   float field = 0.0;
@@ -20,11 +25,11 @@ vec4 effect(vec2 uv) {
     field += w;
     pull -= d * w * w;
   }
-  vec3 back = palette(0.55 + flow * 0.01) * (0.05 + 0.18 * smoothstep(1.0, -1.0, p.y));
+  vec3 back = rose(palette(0.55 + flow * 0.01)) * (0.05 + 0.18 * smoothstep(1.0, -1.0, p.y));
   float body = smoothstep(0.95, 1.1, field);
   vec2 n = pull / (length(pull) + 0.001);
   float light = 0.55 + 0.45 * dot(n, normalize(vec2(0.1, -1.0))) * smoothstep(5.0, 1.5, field);
-  vec3 wax = palette(min(field, 2.6) * 0.14 + p.y * 0.12 + flow * 0.015);
+  vec3 wax = rose(palette(min(field, 2.6) * 0.14 + p.y * 0.12 + flow * 0.015));
   vec3 c = mix(back, min(wax * (0.53 + 0.76 * light), vec3(1.0)), body);
   float rim = smoothstep(0.75, 0.97, field) * (1.0 - body);
   c += wax * rim * 0.75;

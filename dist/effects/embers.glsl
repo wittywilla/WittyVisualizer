@@ -5,15 +5,20 @@ float lately(float x) {
   return 0.0538 * (history(x, 0.143) + history(x, 0.857)) + 0.1746 * (history(x, 0.286) + history(x, 0.714))
     + 0.2716 * (history(x, 0.429) + history(x, 0.571));
 }
+// A pure red counts as a flash far sooner than any other colour, and is held back for it: red is a rose or an ember here.
+vec3 rose(vec3 c) {
+  float lack = max(0.0, 0.38 * c.r * c.r - c.g * c.g - c.b * c.b);
+  return vec3(c.r, sqrt(max(c.gb, vec2(0.0)) * max(c.gb, vec2(0.0)) + 0.5 * lack));
+}
 vec3 spark(vec2 p, vec2 at, float size, float glow, float tone) {
   vec2 c = (p - at) / size;
   float d = max(0.0, 1.0 - dot(c, c));
-  return (palette(tone + flow * 0.02) + vec3(0.25, 0.15, 0.05)) * glow * mix(0.9, 0.62, calm) * d * d;
+  return rose(palette(tone + flow * 0.02) + vec3(0.25, 0.15, 0.05)) * glow * mix(0.9, 0.62, calm) * d * d;
 }
 vec4 effect(vec2 uv) {
   float loud = (lately(0.15) + lately(0.4) + lately(0.65)) / 3.0;
   vec3 old = prev(uv + vec2(0.0, -0.0012)).rgb * (0.74 + 0.08 * calm);
-  vec3 c = max(old, palette(0.05) * mix(0.3, 0.6, calm) * (1.0 - uv.y) * (1.0 - uv.y) * (0.6 + 0.8 * loud));
+  vec3 c = max(old, rose(palette(0.05)) * mix(0.3, 0.6, calm) * (1.0 - uv.y) * (1.0 - uv.y) * (0.6 + 0.8 * loud));
   vec2 p = centred(uv);
   // The fountain: each spark loops on its own clock.
   for (int i = 0; i < 110; i++) {
