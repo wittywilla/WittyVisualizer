@@ -1,3 +1,10 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
+
+# The flash tests count thousands of pictures.
+[profile.dev.package.wittyvisualizer-build]
+opt-level = 2
+
+[profile.dev.package.witty-visualizer-core]
+opt-level = 2
