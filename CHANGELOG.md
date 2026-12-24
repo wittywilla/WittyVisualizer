@@ -14,6 +14,7 @@ What changed in WittyVisualizer, newest first. What changed before it had a repo
 - **Colours stay colours.** Light that adds up keeps its hue instead of turning white, so a part that is held back is a darker blue or pink and not grey.
 - **Horizon Run rolls more calmly.** The music rolls away as slow hills instead of jumping with every beat, and a beat warms the colour of the lines. Lines join cleanly: round ends whose glow fades out, and no blocks or dark specks where they meet.
 - **Horizon Run keeps its hills when the resolution changes.** In the web app, the automatic resolution mixed up the ground for a few seconds each time it changed.
+- **Red is a rose or an ember.** Lantern Knots, Ember Fountain and Lava Lamp no longer pass through a pure red, which counts as a flash far sooner than any other colour.
 - **Hearth burns in tongues.** A sudden sound no longer sends a flat line up through the fire.
 - **The same controls everywhere.** The bar, the list of effects, the settings, the notice about moving lights, and what every key, remote and controller button does are the same in the web app and in the native apps.
 - **A stricter flash guard.** It now sees every pixel of the picture, so a flash can't hide in a fine pattern. It proves itself on your graphics card before anything is shown; where it can't, nothing is drawn.
