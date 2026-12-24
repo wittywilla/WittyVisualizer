@@ -1,3 +1,22 @@
+fn soft(c_1: vec3<f32>, most: f32) -> vec3<f32> {
+    var c_2: vec3<f32>;
+    var most_1: f32;
+    var top: f32;
+
+    c_2 = c_1;
+    most_1 = most;
+    let _e27 = c_2;
+    let _e29 = c_2;
+    let _e32 = c_2;
+    top = max(max(_e27.x, _e29.y), max(_e32.z, 0.0001f));
+    let _e38 = c_2;
+    let _e39 = most_1;
+    let _e41 = top;
+    let _e43 = most_1;
+    let _e48 = top;
+    return (_e38 * ((_e39 * (1f - exp((-(_e41) / _e43)))) / _e48));
+}
+
 fn knot(x_14: f32) -> vec2<f32> {
     var x_15: f32;
     var s_1: vec2<f32>;
@@ -18,8 +37,10 @@ fn knot(x_14: f32) -> vec2<f32> {
 fn effect(uv_4: vec2<f32>) -> vec4<f32> {
     var uv_5: vec2<f32>;
     var q: vec2<f32>;
+    var hold: f32;
     var old: vec3<f32>;
-    var c_1: vec3<f32>;
+    var light: vec3<f32> = vec3(0f);
+    var sum: f32 = 0f;
     var p_10: vec2<f32>;
     var a_5: vec2<f32>;
     var i_2: i32 = 0i;
@@ -30,18 +51,19 @@ fn effect(uv_4: vec2<f32>) -> vec4<f32> {
     var r: f32;
     var bright: f32;
     var g: f32;
+    var s_2: f32;
 
     uv_5 = uv_4;
     let _e25 = uv_5;
     let _e31 = global.iBands;
     let _e34 = global.iStyle;
     q = (((_e25 - vec2(0.5f)) * (0.992f - ((0.01f * _e31.x) * _e34.x))) + vec2(0.5f));
-    let _e43 = q;
-    let _e44 = prev(_e43);
-    let _e48 = global.iStyle;
-    old = (_e44.xyz * (0.88f - (0.03f * _e48.y)));
-    let _e54 = old;
-    c_1 = (_e54 + vec3<f32>(0.002f, 0.002f, 0.004f));
+    let _e45 = global.iStyle;
+    hold = (0.955f + (0.01f * _e45.y));
+    let _e50 = q;
+    let _e51 = prev(_e50);
+    let _e53 = hold;
+    old = (_e51.xyz * _e53);
     let _e61 = uv_5;
     let _e62 = centred(_e61);
     p_10 = _e62;
@@ -73,22 +95,38 @@ fn effect(uv_4: vec2<f32>) -> vec4<f32> {
             let _e112 = r;
             let _e113 = r;
             g = max(0f, (1f - (_e112 * _e113)));
-            let _e118 = c_1;
-            let _e119 = f_1;
-            let _e122 = global.iTimes;
-            let _e127 = palette(((_e119 * 0.8f) + (_e122.y * 0.04f)));
-            let _e128 = bright;
-            let _e130 = g;
-            let _e132 = g;
-            c_1 = (_e118 + (((_e127 * _e128) * _e130) * _e132));
-            let _e135 = b_2;
-            a_5 = _e135;
+            let _e118 = bright;
+            let _e119 = g;
+            let _e121 = g;
+            s_2 = ((_e118 * _e119) * _e121);
+            let _e124 = sum;
+            let _e125 = s_2;
+            let _e126 = s_2;
+            sum = (_e124 + (_e125 * _e126));
+            let _e129 = light;
+            let _e130 = f_1;
+            let _e133 = global.iTimes;
+            let _e138 = palette(((_e130 * 0.8f) + (_e133.y * 0.04f)));
+            let _e139 = s_2;
+            let _e141 = s_2;
+            light = (_e129 + ((_e138 * _e139) * _e141));
+            let _e144 = b_2;
+            a_5 = _e144;
         }
         continuing {
             let _e73 = i_2;
             i_2 = (_e73 + 1i);
         }
     }
-    let _e136 = c_1;
-    return vec4<f32>(_e136.x, _e136.y, _e136.z, 1f);
+    let _e145 = old;
+    let _e146 = old;
+    let _e147 = light;
+    let _e148 = sum;
+    let _e157 = soft(((_e147 / vec3(sqrt(max(_e148, 0.0001f)))) * 3.2f), 1f);
+    let _e160 = global.iStyle;
+    light = max(_e145, mix(_e146, _e157, vec3(mix(0.7f, 0.55f, _e160.y))));
+    let _e166 = light;
+    let _e172 = hold;
+    let _e175 = (_e166 + (vec3<f32>(0.02f, 0.02f, 0.04f) * (1f - _e172)));
+    return vec4<f32>(_e175.x, _e175.y, _e175.z, 1f);
 }

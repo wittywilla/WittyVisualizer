@@ -1,7 +1,13 @@
 // Fractal Bloom (juliabloom), generated: edit src/effects/juliabloom.glsl
+// How loud a note has been over the last second, the middle of it counting most, so that a beat leaves next to no
+// ripple in it: light may follow it.
+float lately(float x) {
+  return 0.0538 * (history(x, 0.143) + history(x, 0.857)) + 0.1746 * (history(x, 0.286) + history(x, 0.714))
+    + 0.2716 * (history(x, 0.429) + history(x, 0.571));
+}
 vec4 effect(vec2 uv) {
-  vec2 z = rot(flow * 0.03) * centred(uv) * (1.15 - 0.1 * bass * intensity);
-  float angle = 2.72 + 0.32 * sin(flow * 0.11) + 0.03 * (mid - treble) * intensity;
+  vec2 z = rot(flow * 0.03) * centred(uv) * (1.13 - 0.12 * lately(0.08) * intensity);
+  float angle = 2.72 + 0.32 * sin(flow * 0.11) + 0.025 * (lately(0.35) - 0.5) * intensity;
   vec2 k = 0.7885 * vec2(cos(angle), sin(angle));
   float n = 0.0, zz = dot(z, z);
   float trap = 8.0;
@@ -17,7 +23,7 @@ vec4 effect(vec2 uv) {
   }
   float s = n + 1.0 - log(log(max(zz, 1.01)) * 0.5) / log(2.0);
   float t = s / 28.0;
-  vec3 c = palette(sqrt(t) * 2.6 + flow * 0.025 + beat * 0.03) * smoothstep(0.02, 0.35, t);
-  c += vec3(1.0, 0.95, 0.85) * pow(t, 6.0) * 0.6;
-  return vec4(c, 1.0);
+  vec3 c = palette(sqrt(t) * 2.6 + flow * 0.025) * smoothstep(0.02, 0.35, t);
+  c *= 1.0 + 0.6 * pow(t, 6.0);
+  return vec4(min(c * mix(1.18, 1.25, calm), vec3(1.0)), 1.0);
 }

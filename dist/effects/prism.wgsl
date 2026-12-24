@@ -1,3 +1,63 @@
+fn evenly(c_1: vec3<f32>, light: f32, k: f32) -> vec3<f32> {
+    var c_2: vec3<f32>;
+    var light_1: f32;
+    var k_1: f32;
+
+    c_2 = c_1;
+    light_1 = light;
+    k_1 = k;
+    let _e29 = c_2;
+    let _e30 = light_1;
+    let _e31 = c_2;
+    let _e32 = c_2;
+    let _e43 = k_1;
+    c_2 = (_e29 * pow((_e30 / max(dot((_e31 * _e32), vec3<f32>(0.2126f, 0.7152f, 0.0722f)), 0.02f)), (0.5f * _e43)));
+    let _e47 = c_2;
+    let _e49 = c_2;
+    let _e51 = c_2;
+    let _e54 = c_2;
+    return (_e47 / vec3(max(1f, max(max(_e49.x, _e51.y), _e54.z))));
+}
+
+fn rose(c_3: vec3<f32>) -> vec3<f32> {
+    var c_4: vec3<f32>;
+    var lack: f32;
+
+    c_4 = c_3;
+    let _e27 = c_4;
+    let _e30 = c_4;
+    let _e33 = c_4;
+    let _e35 = c_4;
+    let _e39 = c_4;
+    let _e41 = c_4;
+    lack = max(0f, ((((0.38f * _e27.x) * _e30.x) - (_e33.y * _e35.y)) - (_e39.z * _e41.z)));
+    let _e47 = c_4;
+    let _e49 = c_4;
+    let _e54 = c_4;
+    let _e61 = lack;
+    let _e65 = sqrt(((max(_e49.yz, vec2(0f)) * max(_e54.yz, vec2(0f))) + vec2((0.5f * _e61))));
+    return vec3<f32>(_e47.x, _e65.x, _e65.y);
+}
+
+fn lately(x_14: f32) -> f32 {
+    var x_15: f32;
+
+    x_15 = x_14;
+    let _e26 = x_15;
+    let _e28 = history(_e26, 0.143f);
+    let _e29 = x_15;
+    let _e31 = history(_e29, 0.857f);
+    let _e35 = x_15;
+    let _e37 = history(_e35, 0.286f);
+    let _e38 = x_15;
+    let _e40 = history(_e38, 0.714f);
+    let _e45 = x_15;
+    let _e47 = history(_e45, 0.429f);
+    let _e48 = x_15;
+    let _e50 = history(_e48, 0.571f);
+    return (((0.0538f * (_e28 + _e31)) + (0.1746f * (_e37 + _e40))) + (0.2716f * (_e47 + _e50)));
+}
+
 fn effect(uv_4: vec2<f32>) -> vec4<f32> {
     var uv_5: vec2<f32>;
     var p_10: vec2<f32>;
@@ -5,11 +65,11 @@ fn effect(uv_4: vec2<f32>) -> vec4<f32> {
     var sides: f32;
     var slice: f32;
     var a_5: f32;
-    var k: vec2<f32>;
+    var k_2: vec2<f32>;
     var m: vec2<f32>;
     var n_2: f32;
     var facets: f32;
-    var c_1: vec3<f32>;
+    var c_5: vec3<f32>;
     var along: f32;
     var heard: f32;
     var q: vec2<f32>;
@@ -38,10 +98,10 @@ fn effect(uv_4: vec2<f32>) -> vec4<f32> {
     let _e72 = a_5;
     let _e74 = a_5;
     let _e77 = r;
-    k = (vec2<f32>(cos(_e72), sin(_e74)) * _e77);
+    k_2 = (vec2<f32>(cos(_e72), sin(_e74)) * _e77);
     let _e80 = global.iTimes;
     let _e84 = rot((_e80.y * 0.11f));
-    let _e85 = k;
+    let _e85 = k_2;
     m = (_e84 * _e85);
     let _e88 = m;
     let _e91 = global.iTimes;
@@ -56,39 +116,47 @@ fn effect(uv_4: vec2<f32>) -> vec4<f32> {
     let _e125 = r;
     let _e129 = global.iTimes;
     let _e134 = palette((((_e122 * 1.4f) + (_e125 * 0.25f)) + (_e129.y * 0.035f)));
-    let _e137 = facets;
-    c_1 = (_e134 * smoothstep(0.15f, 0.85f, _e137));
-    let _e141 = c_1;
-    let _e144 = global.iBands;
-    let _e147 = global.iStyle;
-    c_1 = (_e141 * (0.38f + ((0.7f * _e144.y) * _e147.x)));
-    let _e152 = r;
-    let _e155 = global.iTimes;
-    along = fract(((_e152 * 0.75f) - (_e155.y * 0.05f)));
-    let _e162 = along;
-    let _e163 = spectrum(_e162);
-    heard = _e163;
-    let _e165 = c_1;
-    let _e166 = r;
-    let _e169 = global.iTimes;
-    let _e176 = palette((((_e166 * 0.5f) + (_e169.y * 0.05f)) + 0.3f));
-    let _e177 = heard;
-    let _e179 = heard;
-    let _e183 = k;
-    c_1 = (_e165 + ((((_e176 * _e177) * _e179) * smoothstep(0.1f, 0f, _e183.y)) * 1.2f));
-    let _e190 = k;
-    let _e192 = global.iView;
-    let _e200 = global.iBands;
-    let _e203 = global.iStyle;
-    q = (((_e190 * vec2<f32>((0.5f / _e192.z), 0.5f)) * (0.97f - ((0.02f * _e200.x) * _e203.x))) + vec2(0.5f));
-    let _e212 = q;
-    let _e213 = prev(_e212);
-    old = (_e213.xyz * 0.84f);
-    let _e218 = c_1;
-    let _e219 = old;
-    c_1 = max(_e218, _e219);
-    let _e221 = c_1;
-    let _e224 = r;
-    let _e226 = (_e221 * smoothstep(1.7f, 0.5f, _e224));
-    return vec4<f32>(_e226.x, _e226.y, _e226.z, 1f);
+    let _e135 = rose(_e134);
+    let _e138 = facets;
+    c_5 = (_e135 * smoothstep(0.15f, 0.85f, _e138));
+    let _e142 = c_5;
+    let _e145 = global.iStyle;
+    let _e151 = lately(0.4f);
+    let _e153 = global.iStyle;
+    c_5 = (_e142 * ((0.66f + (0.12f * _e145.y)) + ((0.9f * _e151) * _e153.x)));
+    let _e158 = c_5;
+    let _e159 = c_5;
+    let _e162 = evenly(_e159, 0.1f, 0.55f);
+    let _e163 = global.iStyle;
+    c_5 = mix(_e158, _e162, vec3(_e163.y));
+    let _e167 = r;
+    let _e170 = global.iTimes;
+    along = fract(((_e167 * 0.75f) - (_e170.y * 0.05f)));
+    let _e177 = along;
+    let _e178 = lately(_e177);
+    heard = _e178;
+    let _e180 = c_5;
+    let _e181 = r;
+    let _e184 = global.iTimes;
+    let _e191 = palette((((_e181 * 0.5f) + (_e184.y * 0.05f)) + 0.3f));
+    let _e192 = rose(_e191);
+    let _e193 = heard;
+    let _e195 = heard;
+    let _e199 = k_2;
+    c_5 = (_e180 + ((((_e192 * _e193) * _e195) * smoothstep(0.1f, 0f, _e199.y)) * 1.2f));
+    let _e206 = k_2;
+    let _e208 = global.iView;
+    let _e216 = global.iBands;
+    let _e219 = global.iStyle;
+    q = (((_e206 * vec2<f32>((0.5f / _e208.z), 0.5f)) * (0.97f - ((0.02f * _e216.x) * _e219.x))) + vec2(0.5f));
+    let _e228 = q;
+    let _e229 = prev(_e228);
+    old = (_e229.xyz * 0.84f);
+    let _e234 = c_5;
+    let _e235 = old;
+    c_5 = max(_e234, _e235);
+    let _e237 = c_5;
+    let _e240 = r;
+    let _e242 = (_e237 * smoothstep(1.7f, 0.5f, _e240));
+    return vec4<f32>(_e242.x, _e242.y, _e242.z, 1f);
 }

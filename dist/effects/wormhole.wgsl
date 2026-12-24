@@ -1,3 +1,24 @@
+fn evenly(c_1: vec3<f32>, light: f32, k: f32) -> vec3<f32> {
+    var c_2: vec3<f32>;
+    var light_1: f32;
+    var k_1: f32;
+
+    c_2 = c_1;
+    light_1 = light;
+    k_1 = k;
+    let _e29 = c_2;
+    let _e30 = light_1;
+    let _e31 = c_2;
+    let _e32 = c_2;
+    let _e43 = k_1;
+    c_2 = (_e29 * pow((_e30 / max(dot((_e31 * _e32), vec3<f32>(0.2126f, 0.7152f, 0.0722f)), 0.02f)), (0.5f * _e43)));
+    let _e47 = c_2;
+    let _e49 = c_2;
+    let _e51 = c_2;
+    let _e54 = c_2;
+    return (_e47 / vec3(max(1f, max(max(_e49.x, _e51.y), _e54.z))));
+}
+
 fn effect(uv_4: vec2<f32>) -> vec4<f32> {
     var uv_5: vec2<f32>;
     var p_10: vec2<f32>;
@@ -12,7 +33,7 @@ fn effect(uv_4: vec2<f32>) -> vec4<f32> {
     var age_2: f32;
     var heard: f32;
     var tone: f32;
-    var c_1: vec3<f32>;
+    var c_3: vec3<f32>;
 
     uv_5 = uv_4;
     let _e25 = uv_5;
@@ -40,33 +61,39 @@ fn effect(uv_4: vec2<f32>) -> vec4<f32> {
     let _e86 = twist;
     let _e88 = z;
     cells = (sin(_e86) * sin((_e88 * 3.1415927f)));
-    let _e99 = cells;
-    pattern = (0.16f + (0.7f * smoothstep(-0.25f, 0.75f, _e99)));
-    let _e104 = a_5;
-    around = abs(((fract(((_e104 / 6.2831855f) + 0.5f)) * 2f) - 1f));
-    let _e117 = r;
-    age_2 = clamp((1.25f - _e117), 0f, 1f);
-    let _e123 = around;
-    let _e126 = age_2;
-    let _e127 = history((_e123 * 0.8f), _e126);
-    heard = _e127;
-    let _e129 = z;
-    let _e133 = a_5;
-    let _e137 = global.iTimes;
-    tone = (((_e129 * 0.045f) + (0.08f * cos(_e133))) + (_e137.y * 0.01f));
-    let _e143 = tone;
-    let _e144 = palette(_e143);
-    let _e145 = pattern;
-    c_1 = (_e144 * _e145);
-    let _e148 = c_1;
-    let _e149 = tone;
-    let _e152 = palette((_e149 + 0.4f));
-    let _e155 = heard;
-    let _e156 = heard;
-    c_1 = mix(_e148, (_e152 * 1.1f), vec3(((_e155 * _e156) * 0.8f)));
-    let _e162 = c_1;
-    let _e165 = r;
-    c_1 = (_e162 * smoothstep(0.02f, 0.55f, _e165));
-    let _e168 = c_1;
-    return vec4<f32>(_e168.x, _e168.y, _e168.z, 1f);
+    let _e96 = global.iStyle;
+    let _e101 = global.iStyle;
+    let _e107 = cells;
+    pattern = (mix(0.26f, 0.36f, _e96.y) + (mix(0.62f, 0.56f, _e101.y) * smoothstep(-0.25f, 0.75f, _e107)));
+    let _e112 = a_5;
+    around = abs(((fract(((_e112 / 6.2831855f) + 0.5f)) * 2f) - 1f));
+    let _e125 = r;
+    age_2 = clamp((1.25f - _e125), 0f, 1f);
+    let _e131 = around;
+    let _e134 = age_2;
+    let _e135 = history((_e131 * 0.8f), _e134);
+    heard = _e135;
+    let _e137 = z;
+    let _e141 = a_5;
+    let _e145 = global.iTimes;
+    tone = (((_e137 * 0.045f) + (0.08f * cos(_e141))) + (_e145.y * 0.01f));
+    let _e151 = tone;
+    let _e152 = palette(_e151);
+    let _e153 = pattern;
+    c_3 = (_e152 * _e153);
+    let _e156 = c_3;
+    let _e157 = tone;
+    let _e160 = palette((_e157 + 0.4f));
+    let _e163 = heard;
+    let _e164 = heard;
+    c_3 = mix(_e156, (_e160 * 1.1f), vec3(((_e163 * _e164) * 0.8f)));
+    let _e170 = c_3;
+    let _e174 = global.iStyle;
+    let _e178 = evenly(_e170, 0.2f, (0.3f + (0.16f * _e174.y)));
+    c_3 = _e178;
+    let _e179 = c_3;
+    let _e182 = r;
+    c_3 = (_e179 * smoothstep(0.02f, 0.55f, _e182));
+    let _e185 = c_3;
+    return vec4<f32>(_e185.x, _e185.y, _e185.z, 1f);
 }

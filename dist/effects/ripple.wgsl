@@ -1,3 +1,43 @@
+fn evenly(c_1: vec3<f32>, light: f32, k: f32) -> vec3<f32> {
+    var c_2: vec3<f32>;
+    var light_1: f32;
+    var k_1: f32;
+
+    c_2 = c_1;
+    light_1 = light;
+    k_1 = k;
+    let _e29 = c_2;
+    let _e30 = light_1;
+    let _e31 = c_2;
+    let _e32 = c_2;
+    let _e43 = k_1;
+    c_2 = (_e29 * pow((_e30 / max(dot((_e31 * _e32), vec3<f32>(0.2126f, 0.7152f, 0.0722f)), 0.02f)), (0.5f * _e43)));
+    let _e47 = c_2;
+    let _e49 = c_2;
+    let _e51 = c_2;
+    let _e54 = c_2;
+    return (_e47 / vec3(max(1f, max(max(_e49.x, _e51.y), _e54.z))));
+}
+
+fn lately(x_14: f32) -> f32 {
+    var x_15: f32;
+
+    x_15 = x_14;
+    let _e26 = x_15;
+    let _e28 = history(_e26, 0.143f);
+    let _e29 = x_15;
+    let _e31 = history(_e29, 0.857f);
+    let _e35 = x_15;
+    let _e37 = history(_e35, 0.286f);
+    let _e38 = x_15;
+    let _e40 = history(_e38, 0.714f);
+    let _e45 = x_15;
+    let _e47 = history(_e45, 0.429f);
+    let _e48 = x_15;
+    let _e50 = history(_e48, 0.571f);
+    return (((0.0538f * (_e28 + _e31)) + (0.1746f * (_e37 + _e40))) + (0.2716f * (_e47 + _e50)));
+}
+
 fn surface(p_10: vec2<f32>) -> f32 {
     var p_11: vec2<f32>;
     var h: f32 = 0f;
@@ -44,19 +84,20 @@ fn surface(p_10: vec2<f32>) -> f32 {
             let _e91 = d;
             let _e92 = front;
             let _e100 = age_2;
-            h = (_e84 + ((sin(((_e85 - _e86) * 13f)) * exp((-(abs((_e91 - _e92))) * 2.6f))) * exp((-(_e100) * 0.55f))));
+            let _e108 = age_2;
+            h = (_e84 + (((sin(((_e85 - _e86) * 13f)) * exp((-(abs((_e91 - _e92))) * 2.6f))) * exp((-(_e100) * 0.55f))) * smoothstep(0f, 0.5f, _e108)));
         }
         continuing {
             let _e33 = i_2;
             i_2 = (_e33 + 1i);
         }
     }
-    let _e107 = h;
-    let _e109 = p_11;
-    let _e113 = global.iTimes;
-    let _e120 = p_11;
-    let _e124 = global.iTimes;
-    return (_e107 + ((0.12f * sin(((_e109.x * 3.1f) + (_e113.y * 0.25f)))) * sin(((_e120.y * 2.7f) - (_e124.y * 0.2f)))));
+    let _e112 = h;
+    let _e114 = p_11;
+    let _e118 = global.iTimes;
+    let _e125 = p_11;
+    let _e129 = global.iTimes;
+    return (_e112 + ((0.12f * sin(((_e114.x * 3.1f) + (_e118.y * 0.25f)))) * sin(((_e125.y * 2.7f) - (_e129.y * 0.2f)))));
 }
 
 fn effect(uv_4: vec2<f32>) -> vec4<f32> {
@@ -74,7 +115,7 @@ fn effect(uv_4: vec2<f32>) -> vec4<f32> {
     var deep: vec3<f32>;
     var cell: vec2<f32>;
     var tile: f32;
-    var c_1: vec3<f32>;
+    var c_3: vec3<f32>;
     var caustic: f32;
     var glint: f32;
 
@@ -128,28 +169,37 @@ fn effect(uv_4: vec2<f32>) -> vec4<f32> {
     tile = smoothstep(0.47f, 0.5f, max(_e127.x, _e129.y));
     let _e134 = deep;
     let _e137 = tile;
-    c_1 = (_e134 * (1f - (0.3f * _e137)));
+    c_3 = (_e134 * (1f - (0.3f * _e137)));
     let _e142 = bent;
     let _e145 = global.iTimes;
     let _e149 = global.iTimes;
     let _e155 = fbm(((_e142 * 2.4f) + vec2<f32>((_e145.y * 0.1f), (_e149.y * 0.07f))));
     caustic = _e155;
-    let _e157 = c_1;
+    let _e157 = c_3;
     let _e159 = global.iTimes;
     let _e164 = palette((0.5f + (_e159.y * 0.012f)));
     let _e165 = caustic;
-    c_1 = (_e157 + ((_e164 * pow(_e165, 2.5f)) * 0.55f));
-    let _e172 = c_1;
+    c_3 = (_e157 + ((_e164 * pow(_e165, 2.5f)) * 0.55f));
+    let _e172 = c_3;
     let _e174 = gather;
-    c_1 = (_e172 * (1f + clamp(_e174, -0.6f, 1.6f)));
-    let _e182 = slope;
-    let _e185 = (-(_e182) * 0.16f);
-    glint = pow(max(0f, dot(normalize(vec3<f32>(_e185.x, _e185.y, 1f)), vec3<f32>(0.30028543f, 0.45042813f, 0.84079915f))), 40f);
-    let _e205 = c_1;
-    let _e210 = glint;
-    let _e214 = global.iBands;
-    let _e217 = global.iStyle;
-    c_1 = (_e205 + ((vec3<f32>(1f, 0.98f, 0.92f) * _e210) * (0.25f + ((0.55f * _e214.w) * _e217.x))));
-    let _e223 = c_1;
-    return vec4<f32>(_e223.x, _e223.y, _e223.z, 1f);
+    let _e177 = global.iStyle;
+    let _e185 = global.iStyle;
+    let _e192 = global.iStyle;
+    c_3 = (_e172 * ((1f + clamp((_e174 * mix(0.33f, 0.46f, _e177.y)), -0.25f, mix(0.24f, 0.28f, _e185.y))) * mix(1.19f, 1.27f, _e192.y)));
+    let _e197 = c_3;
+    let _e198 = c_3;
+    let _e201 = evenly(_e198, 0.17f, 0.18f);
+    let _e202 = global.iStyle;
+    c_3 = mix(_e197, _e201, vec3(_e202.y));
+    let _e207 = slope;
+    let _e210 = (-(_e207) * 0.16f);
+    glint = pow(max(0f, dot(normalize(vec3<f32>(_e210.x, _e210.y, 1f)), vec3<f32>(0.30028543f, 0.45042813f, 0.84079915f))), 40f);
+    let _e230 = c_3;
+    let _e235 = glint;
+    let _e239 = global.iStyle;
+    let _e246 = lately(0.3f);
+    let _e248 = global.iStyle;
+    c_3 = (_e230 + (((vec3<f32>(1f, 0.98f, 0.92f) * _e235) * mix(1f, 0.4f, _e239.y)) * (0.25f + ((0.5f * _e246) * _e248.x))));
+    let _e254 = c_3;
+    return vec4<f32>(_e254.x, _e254.y, _e254.z, 1f);
 }
