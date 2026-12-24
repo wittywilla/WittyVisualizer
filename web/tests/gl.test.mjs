@@ -11,6 +11,8 @@ const SIZES = new Uint32Array([64, 60, 32, 15, 8, 5, 2048, 1920])
 // A graphics card that remembers what was drawn where. `broken` makes one of its calls go wrong.
 function card(broken = {}) {
   const toCanvas = []
+  const alphaOnly = []
+  let mask = 'all'
   let target = null
   let program = null
   const own = {
@@ -21,7 +23,11 @@ function card(broken = {}) {
     attachShader: (p, s) => { p.source += s.source },
     useProgram: (p) => { program = p },
     bindFramebuffer: (_, f) => { target = f },
-    drawArrays: () => { if (target === null) toCanvas.push(program.source) },
+    colorMask: (...on) => { mask = on.join() === 'false,false,false,true' ? 'alpha' : on.every(Boolean) ? 'all' : 'other' },
+    drawArrays: () => {
+      if (target === null) toCanvas.push(program.source)
+      if (mask !== 'all') alphaOnly.push([mask, program.source])
+    },
     checkFramebufferStatus: () => broken.framebuffer ? 1 : 'FRAMEBUFFER_COMPLETE',
     getError: () => broken.error ? 1281 : 'NO_ERROR',
     isContextLost: () => !!broken.lost,
@@ -32,7 +38,7 @@ function card(broken = {}) {
     getProgramInfoLog: () => '',
   }
   const gl = new Proxy(own, { get: (t, k) => t[k] ?? (/^[A-Z]/.test(String(k)) ? k : () => ({})) })
-  return { canvas: { width: 0, height: 0, getContext: () => gl }, toCanvas }
+  return { canvas: { width: 0, height: 0, getContext: () => gl }, toCanvas, alphaOnly }
 }
 
 function core(proof = null) {
@@ -99,4 +105,22 @@ test('a frame without limits, or larger than the guard can see, is refused', () 
   assert.throws(() => gl.draw({ ...core(), guardBlock: () => new Uint8Array(0) }, effects, 100, 100))
   assert.throws(() => gl.draw(core(), effects, 4000, 100))
   assert.deepEqual(toCanvas, [])
+})
+
+// An effect may keep numbers in the alpha of its last picture: scaled with the colours, they would be other numbers.
+test('a new size keeps the alpha of the last picture pixel for pixel, and draws all of the next one', () => {
+  const { canvas, toCanvas, alphaOnly } = card()
+  const gl = new Gl(canvas, pack)
+  const c = core()
+  gl.prove(c, SIZES)
+  gl.draw(c, effects, 100, 50)
+  gl.draw(c, effects, 100, 50)
+  assert.equal(alphaOnly.length, 0)
+  gl.draw(c, effects, 70, 35)
+  assert.equal(alphaOnly.length, 2, 'one for each layer')
+  for (const [mask, source] of alphaOnly) {
+    assert.equal(mask, 'alpha')
+    assert.match(source, /texelFetch/)
+  }
+  assert.equal(toCanvas.length, 3, 'only the guard draws on the canvas')
 })

@@ -21,6 +21,13 @@ const FULL: WebGLContextAttributes = { alpha: false, antialias: false, depth: fa
 /** Where the shader comes from: a place in the core's list of effects. */
 export type Source = { id: string; glsl: string }
 
+// An effect may keep numbers in the alpha of its last picture (Horizon Run's ground), which are only right pixel for pixel.
+const KEEP = `#version 300 es
+precision highp float;
+uniform sampler2D iPicture;
+out vec4 kept;
+void main() { kept = texelFetch(iPicture, min(ivec2(gl_FragCoord.xy), textureSize(iPicture, 0) - 1), 0); }`
+
 export class NoWebGL extends Error {}
 
 export class Gl {
@@ -42,6 +49,7 @@ export class Gl {
   private current: 0 | 1 = 0
   private mixed: Target | null = null
   private guard: { reduce: WebGLProgram; guard: WebGLProgram; present: WebGLProgram; reduced: Target; states: [Target, Target]; flip: 0 | 1; largest: [number, number] } | null = null
+  private keep: Made | null = null
   private proved = false
 
   constructor(readonly canvas: HTMLCanvasElement, private readonly pack: Pack) {
@@ -291,11 +299,17 @@ export class Gl {
     const fresh = (old?: Layer): Layer => {
       const next: Layer = { ping: [this.target(w, h), this.target(w, h)], flip: 0, effect: old?.effect ?? null }
       if (old) {
-        // What an effect remembers of its last picture goes on at the new size.
+        // What an effect remembers of its last picture goes on at the new size: the colours scaled, the alpha as it is.
         const from = old.ping[old.flip]
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER, from.fbo)
         gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, next.ping[0].fbo)
         gl.blitFramebuffer(0, 0, from.w, from.h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.LINEAR)
+        this.keep ??= this.end(this.begin(KEEP, 'the memory of an effect'))
+        if ('ready' in this.keep) {
+          gl.colorMask(false, false, false, true)
+          this.pass(this.keep.ready, this.smallBlock, null, from.texture, null, next.ping[0], true)
+          gl.colorMask(true, true, true, true)
+        }
         old.ping.forEach((t) => this.drop(t))
       }
       return next
