@@ -5,6 +5,11 @@
   "tags": ["tunnel"], "cost": 1, "motion": "lively"
 }
 */
+// Brings the light of c nearer to "light" by the share k, so that shapes stand apart by colour more than by light.
+vec3 evenly(vec3 c, float light, float k) {
+  c *= pow(light / max(dot(c * c, vec3(0.2126, 0.7152, 0.0722)), 0.02), 0.5 * k);
+  return c / max(1.0, max(max(c.r, c.g), c.b));
+}
 vec4 effect(vec2 uv) {
   vec2 p = centred(uv);
   p += 0.22 * vec2(sin(flow * 0.37), cos(flow * 0.29));
@@ -16,7 +21,7 @@ vec4 effect(vec2 uv) {
   // Whole numbers of cells around the wall, so it meets itself where the angle wraps.
   float twist = a * 6.0 + depth * 2.5 * sin(flow * 0.13) + flow * 0.5;
   float cells = sin(twist) * sin(z * PI);
-  float pattern = 0.16 + 0.7 * smoothstep(-0.25, 0.75, cells);
+  float pattern = mix(0.26, 0.36, calm) + mix(0.62, 0.56, calm) * smoothstep(-0.25, 0.75, cells);
   float around = abs(fract(a / TAU + 0.5) * 2.0 - 1.0);
   // What's playing now is at the mouth, and what has just played is further in.
   float age = clamp(1.25 - r, 0.0, 1.0);
@@ -24,6 +29,7 @@ vec4 effect(vec2 uv) {
   float tone = z * 0.045 + 0.08 * cos(a) + flow * 0.01;
   vec3 c = palette(tone) * pattern;
   c = mix(c, palette(tone + 0.4) * 1.1, heard * heard * 0.8);
+  c = evenly(c, 0.2, 0.3 + 0.16 * calm);
   // Far away is dark.
   c *= smoothstep(0.02, 0.55, r);
   return vec4(c, 1.0);
