@@ -8,7 +8,8 @@ What changed in WittyVisualizer, newest first. What changed before it had a repo
 ### What's new
 
 - **Made for WittyMediaServer 0.10.** Module API 7. The module now ships data only: the eighteen effects as shaders in WGSL and GLSL ES 3.0, the colour families, the four transitions and the flash guard. Every app (the Rust client and the server's web app) draws them itself, in its own visualizer slot. No module code runs in an app.
-- **The same look on every platform.** One source for every effect, translated to both shader languages by the build. Four effects that drew geometry (Lantern Knots, Warp Field, Ember Fountain, Horizon Run) are now drawn per pixel, so they may look slightly different.
+- **The same look on every platform.** One source for every effect, translated to both shader languages by the build. Four effects that drew geometry (Lantern Knots, Warp Field, Ember Fountain, Horizon Run) are now drawn per pixel. Horizon Run looks exactly as it did.
+- **No more squares in the picture.** The flash guard darkens a part of the picture smoothly now, without visible edges, and lets no more flashing through than before.
 - **The same controls everywhere.** The bar, the list of effects, the settings, the notice about moving lights, and what every key, remote and controller button does are the same in the web app and in the native apps.
 - **A stricter flash guard.** It now sees every pixel of the picture, so a flash can't hide in a fine pattern. It proves itself on your graphics card before anything is shown; where it can't, nothing is drawn.
 - **A page of still pictures.** The module has a view that shows one still picture of each effect, silent and without movement.

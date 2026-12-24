@@ -1347,7 +1347,7 @@ dependencies = [
 [[package]]
 name = "witty-visualizer-core"
 version = "0.10.0-alpha"
-source = "git+https://github.com/wittywilla/WittyMediaSDK?rev=f9514839c5748d97e7e3aece38cded7c8c55a0e1#f9514839c5748d97e7e3aece38cded7c8c55a0e1"
+source = "git+https://github.com/wittywilla/WittyMediaSDK?rev=83b4cb9ad4f8a7c07dbf6c53b98dd0acb58769e2#83b4cb9ad4f8a7c07dbf6c53b98dd0acb58769e2"
 dependencies = [
  "serde",
  "serde_json",
@@ -1356,7 +1356,7 @@ dependencies = [
 [[package]]
 name = "witty-visualizer-shader"
 version = "0.10.0-alpha"
-source = "git+https://github.com/wittywilla/WittyMediaSDK?rev=f9514839c5748d97e7e3aece38cded7c8c55a0e1#f9514839c5748d97e7e3aece38cded7c8c55a0e1"
+source = "git+https://github.com/wittywilla/WittyMediaSDK?rev=83b4cb9ad4f8a7c07dbf6c53b98dd0acb58769e2#83b4cb9ad4f8a7c07dbf6c53b98dd0acb58769e2"
 dependencies = [
  "naga",
  "witty-visualizer-core",
