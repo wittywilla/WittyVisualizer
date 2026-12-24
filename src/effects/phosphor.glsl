@@ -23,7 +23,7 @@ float beam(vec2 uv, float centre, float scale, float side, float px) {
 
 vec4 effect(vec2 uv) {
   float px = 1.0 / resolution.y;
-  float hold = 0.86 + 0.095 * calm;
+  float hold = 0.89 + 0.065 * calm;
   vec3 old = prev(uv).rgb * hold;
   vec2 g = abs(fract(uv * vec2(10.0, 8.0) + 0.5) - 0.5) / vec2(10.0, 8.0);
   float grid = smoothstep(1.5 * px, 0.5 * px, min(g.x / aspect, g.y));
@@ -35,6 +35,6 @@ vec4 effect(vec2 uv) {
   vec3 c = tint * beam(uv, 0.70, scale, 0.0, px) + tintR * beam(uv, 0.30, scale, 1.0, px);
   c += vec3(0.05, 0.12, 0.08) * grid;
   // The glass takes a moment to light up and longer to go dark, so a jumping beam doesn't flicker.
-  c = max(old, mix(old, soft(c * tube * 1.6, 1.0), mix(0.8, 0.36, calm)));
+  c = max(old, mix(old, soft(c * tube * 1.6, 1.0), mix(0.6, 0.36, calm)));
   return vec4(c + vec3(0.022, 0.066, 0.045) * (1.0 + 0.6 * calm) * (1.0 - hold), 1.0);
 }
