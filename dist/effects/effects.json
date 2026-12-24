@@ -126,7 +126,7 @@
     {
       "id": "horizon",
       "name": "Horizon Run",
-      "description": "A wireframe landscape made of the last second of sound: what you hear is at your feet, and the past rolls away to a banded sun.",
+      "description": "A wireframe landscape made of sound: what you hear is at your feet, and the past rolls away to a banded sun.",
       "tags": [
         "spectrum",
         "3d",
@@ -134,7 +134,7 @@
       ],
       "cost": 2,
       "motion": "lively",
-      "feedback": false,
+      "feedback": true,
       "params": [],
       "wgsl": "horizon.wgsl",
       "glsl": "horizon.glsl"

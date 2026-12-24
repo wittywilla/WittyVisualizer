@@ -5,6 +5,11 @@
   "tags": ["scope", "stereo"], "cost": 2, "motion": "gentle", "feedback": true
 }
 */
+// Light that adds up to no more than "most", in its own colour: it never goes to white, or to grey when it's dimmed.
+vec3 soft(vec3 c, float most) {
+  float top = max(max(c.r, c.g), max(c.b, 0.0001));
+  return c * (most * (1.0 - exp(-top / most)) / top);
+}
 vec2 knot(float x) {
   // Left against a moment later on the right: loops open up even in a mono recording.
   vec2 s = vec2(waveL(x), waveR(fract(x + 0.07)));
@@ -12,8 +17,11 @@ vec2 knot(float x) {
 }
 vec4 effect(vec2 uv) {
   vec2 q = (uv - 0.5) * (0.992 - 0.01 * bass * intensity) + 0.5;
-  vec3 old = prev(q).rgb * (0.88 - 0.03 * calm);
-  vec3 c = old + vec3(0.002, 0.002, 0.004);
+  float hold = 0.955 + 0.01 * calm;
+  vec3 old = prev(q).rgb * hold;
+  // Strokes that cross add up to little more than the brightest of them, in their own colours.
+  vec3 light = vec3(0.0);
+  float sum = 0.0;
   vec2 p = centred(uv);
   vec2 a = knot(0.0);
   for (int i = 0; i < 96; i++) {
@@ -25,8 +33,12 @@ vec4 effect(vec2 uv) {
     // A real beam spends less time on a long stroke, so it's dimmer there.
     float bright = 1.3 / (1.0 + len * 6.0) + 0.12;
     float g = max(0.0, 1.0 - r * r);
-    c += palette(f * 0.8 + flow * 0.04) * bright * g * g;
+    float s = bright * g * g;
+    sum += s * s;
+    light += palette(f * 0.8 + flow * 0.04) * s * s;
     a = b;
   }
-  return vec4(c, 1.0);
+  // The beam warms the glass over a few pictures, so a knot that jumps doesn't flicker.
+  light = max(old, mix(old, soft(light / sqrt(max(sum, 0.0001)) * 3.2, 1.0), mix(0.7, 0.55, calm)));
+  return vec4(light + vec3(0.02, 0.02, 0.04) * (1.0 - hold), 1.0);
 }
