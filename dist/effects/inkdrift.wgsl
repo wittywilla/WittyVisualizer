@@ -131,7 +131,7 @@ fn effect(uv_4: vec2<f32>) -> vec4<f32> {
     let _e257 = p_10;
     let _e259 = outerAt;
     let _e266 = high;
-    ink = max(_e242, ((_e254 * smoothstep(0.01f, 0.002f, abs((length(_e257) - _e259)))) * (1.3f + (1.8f * _e266))));
+    ink = max(_e242, ((_e254 * smoothstep(0.01f, 0.002f, abs((length(_e257) - _e259)))) * (1.4f + (1.9f * _e266))));
     let _e271 = old;
     let _e272 = old;
     let _e273 = ink;
