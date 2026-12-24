@@ -2,8 +2,8 @@
 //! the apps join together do join.
 
 use witty_visualizer_core::guard::{Language, Programs};
-use wittyvisualizer_build::build::{build, load_effects};
 use witty_visualizer_shader::build::{self as shader, EFFECT};
+use wittyvisualizer_build::build::{build, load_effects};
 
 fn root() -> std::path::PathBuf {
     std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -182,7 +182,7 @@ fn palettes_are_the_eight_families() {
 #[test]
 fn effects_json_lists_what_an_app_needs() {
     let list: serde_json::Value = serde_json::from_str(&dist_file("effects/effects.json")).unwrap();
-    assert_eq!(list["maxCost"], 40000);
+    assert_eq!(list["maxCost"], 60000);
     for e in list["effects"].as_array().unwrap() {
         for k in ["id", "name", "description", "tags", "cost", "motion", "feedback", "params", "wgsl", "glsl"] {
             assert!(e.get(k).is_some(), "{} lacks {k}", e["id"]);

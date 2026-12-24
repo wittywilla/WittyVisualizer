@@ -9,7 +9,7 @@
 use std::path::PathBuf;
 use wgpu::util::DeviceExt;
 use witty_visualizer_core::guard::{self, Language, PROOF_SIZE, Programs, Proof, REDUCED, TILES};
-use witty_visualizer_core::safety::{GUARD, GUARD_CALM, GuardLimits};
+use witty_visualizer_core::safety::{FlashGuard, GUARD, GUARD_CALM, GuardLimits, flash_metric_of_light, worst_flashes_per_second};
 use witty_visualizer_core::uniforms::Uniforms;
 
 const W: u32 = 512;
@@ -620,6 +620,141 @@ fn a_strobe_that_hides_from_the_samples_is_held_back_too() {
     // Every other pixel: half the light, and a fifth if the numbers were averaged in place of the light.
     let light = strobe(&bench, GUARD, size, |frame, x, y| if frame % 2 == 0 && (x + y) % 2 == 0 { 255 } else { 0 });
     assert!(worst_swing(&light) < 0.1, "{}", worst_swing(&light));
+}
+
+/// The light of one pixel.
+fn point(px: &[u8], w: u32, x: u32, y: u32) -> [f64; 3] {
+    let at = ((y * w + x) * 4) as usize;
+    [0, 1, 2].map(|c| (f64::from(px[at + c]) / 255.0).powf(2.2))
+}
+
+/// The light of each tile, as the guard counts it.
+fn tiles(px: &[u8], (w, h): (u32, u32)) -> Vec<f64> {
+    let mut sum = vec![[0.0; 3]; (TILES.0 * TILES.1) as usize];
+    for y in 0..h {
+        for x in 0..w {
+            let l = point(px, w, x, y);
+            let tile = &mut sum[(y * TILES.1 / h * TILES.0 + x * TILES.0 / w) as usize];
+            (0..3).for_each(|c| tile[c] += l[c]);
+        }
+    }
+    let n = f64::from(w * h / (TILES.0 * TILES.1));
+    sum.into_iter().map(|s| flash_metric_of_light(s.map(|v| v / n))).collect()
+}
+
+fn grey(size: (u32, u32), v: impl Fn(u32, u32) -> f64) -> Vec<u8> {
+    (0..size.1)
+        .flat_map(|y| (0..size.0).map(move |x| (x, y)))
+        .flat_map(|(x, y)| {
+            let v = (v(x, y).clamp(0.0, 1.0).powf(1.0 / 2.2) * 255.0).round() as u8;
+            [v, v, v, 255]
+        })
+        .collect()
+}
+
+/// Made-up pictures whose tiles are held back very differently, as light at a frame and a place (0 to 1).
+type Scene = (&'static str, fn(usize, f64, f64) -> f64);
+const SCENES: [Scene; 6] = [
+    ("half strobes, half is steady", |n, x, _| if x < 0.4 { f64::from(n % 2 == 0) } else { 0.8 }),
+    ("one tile strobes slowly", |n, x, y| {
+        if (3..4).contains(&((x * 8.0) as i32)) && (0.4..0.6).contains(&y) { f64::from(n / 8 % 2 == 0) } else { 0.6 }
+    }),
+    ("a bright ball crosses", |n, x, y| if (x - n as f64 / 90.0 % 1.2).hypot(y - 0.45) < 0.17 { 1.0 } else { 0.03 }),
+    ("dark for a moment beside a strobe", |n, x, _| {
+        if x < 0.5 {
+            f64::from(n % 4 < 2)
+        } else if n / 10 % 2 == 0 {
+            0.05
+        } else {
+            0.7
+        }
+    }),
+    ("a beat over a slope", |n, x, y| (0.2 + 0.8 * x) * (0.4 + 0.6 * (-(n as f64 % 30.0) / 6.0).exp()) * (1.0 - 0.7 * y)),
+    ("small steady lights beside a strobe", |n, x, y| {
+        if x < 0.25 { f64::from(n / 5 % 2 == 0) } else { f64::from((x * 40.0).fract() < 0.2 && (y * 25.0).fract() < 0.3) }
+    }),
+];
+
+#[test]
+fn the_guards_tiles_have_no_edges_and_let_nothing_more_through() {
+    let Some(g) = gpu() else { return };
+    let bench = Bench::new(&g);
+    // Whole pixels in each of the 32 x 15 parts.
+    let size = (160u32, 90u32);
+    let (tw, th) = (size.0 / TILES.0, size.1 / TILES.1);
+    for limits in [GUARD, GUARD_CALM] {
+        let block = guard::block(limits, 1.0 / 60.0, size.0, size.1);
+        for (name, scene) in SCENES {
+            let mut guard = Guard::new(&bench, size);
+            // The rule with nothing said of edges: what each tile may show at the very most.
+            let mut sums = vec![FlashGuard::new(limits); (TILES.0 * TILES.1) as usize];
+            let mut shown_tiles = Vec::new();
+            let mut steady = Vec::new();
+            for n in 0..200 {
+                let picture =
+                    grey(size, |x, y| scene(n, (f64::from(x) + 0.5) / f64::from(size.0), (f64::from(y) + 0.5) / f64::from(size.1)));
+                let shown = guard.show(&picture, &block);
+                let gains: Vec<f64> = tiles(&picture, size).iter().zip(&mut sums).map(|(v, s)| s.step(*v, 1.0 / 60.0)).collect();
+                let gain = |x: u32, y: u32| point(&shown, size.0, x, y)[1] / point(&picture, size.0, x, y)[1].max(1e-9);
+                for y in 0..size.1 {
+                    for x in 0..size.0 {
+                        let most = point(&picture, size.0, x, y)[1] * gains[(y / th * TILES.0 + x / tw) as usize];
+                        let out = point(&shown, size.0, x, y)[1];
+                        // The parts' averages are kept in 8 bits, which is up to 5 % of a dim held tile's gain; and the picture shown is.
+                        assert!(out <= most * 1.05 + 0.005, "{name}: {out} at {x},{y} of frame {n}, where {most} is the most");
+                    }
+                }
+                // The gain on both sides of a tile's edge, where there is light enough to tell.
+                let bright = |x: u32, y: u32| point(&picture, size.0, x, y)[1] > 0.25;
+                let edge = |a: (u32, u32), b: (u32, u32)| {
+                    if bright(a.0, a.1) && bright(b.0, b.1) {
+                        let step = (gain(a.0, a.1).powf(1.0 / 2.2) - gain(b.0, b.1).powf(1.0 / 2.2)).abs();
+                        assert!(step < 0.03, "{name}: a step of {step} from {a:?} to {b:?} in frame {n}");
+                    }
+                };
+                for i in 1..TILES.0 {
+                    (0..size.1).for_each(|y| edge((i * tw - 1, y), (i * tw, y)));
+                }
+                for i in 1..TILES.1 {
+                    (0..size.0).for_each(|x| edge((x, i * th - 1), (x, i * th)));
+                }
+                shown_tiles.push(tiles(&shown, size));
+                steady.push((0..size.0).step_by(2).map(|x| point(&shown, size.0, x, size.1 / 2)[1]).collect::<Vec<_>>());
+            }
+            let times: Vec<f64> = (0..shown_tiles.len()).map(|n| n as f64 / 60.0).collect();
+            for tile in 0..shown_tiles[0].len() {
+                let v: Vec<f64> = shown_tiles.iter().map(|t| t[tile]).collect();
+                // A rise, as a fall is free: it can come once, and what follows it has to rise again.
+                let rise =
+                    v.windows(20).map(|w| (1..w.len()).map(|i| w[i] - w[..i].iter().copied().fold(f64::MAX, f64::min)).fold(0.0, f64::max));
+                let rise = rise.fold(0.0, f64::max);
+                assert!(rise < 0.1, "{name}: tile {tile} rose by {rise} in a third of a second");
+            }
+            // What doesn't change in the picture doesn't start to flash because of what is beside it.
+            for (i, x) in (0..size.0).step_by(2).enumerate() {
+                let at = (f64::from(x) + 0.5) / f64::from(size.0);
+                if (0..200).any(|n| (scene(n, at, 0.5055555555555555) - scene(0, at, 0.5055555555555555)).abs() > 1e-6) {
+                    continue;
+                }
+                let v: Vec<f64> = steady.iter().map(|s| s[i]).collect();
+                assert_eq!(worst_flashes_per_second(&v, &times), 0, "{name}: a steady point at {x} flashes");
+            }
+        }
+    }
+}
+
+#[test]
+fn the_guard_test_sees_the_edges_of_a_tile_that_ends_abruptly() {
+    // The step above is what the first guard made: a strobing tile beside a steady one.
+    let mut sums = FlashGuard::new(GUARD);
+    sums.step(0.0, 1.0 / 60.0);
+    let held = sums.step(1.0, 1.0 / 60.0).powf(1.0 / 2.2);
+    assert!(1.0 - held > 0.03 * 20.0);
+}
+
+#[test]
+fn horizon_run_stays_in_the_list() {
+    assert!(effect_ids().iter().any(|id| id == "horizon"));
 }
 
 #[test]

@@ -64,8 +64,7 @@ fn every_setting_is_per_person_and_in_one_of_three_groups() {
 #[test]
 fn the_settings_page_offers_every_effect_and_ones_own() {
     let s = json("settings.json");
-    let offered: Vec<&str> =
-        s["properties"]["effect"]["oneOf"].as_array().unwrap().iter().filter_map(|c| c["const"].as_str()).collect();
+    let offered: Vec<&str> = s["properties"]["effect"]["oneOf"].as_array().unwrap().iter().filter_map(|c| c["const"].as_str()).collect();
     let effects = json("dist/effects/effects.json");
     let mut ids: Vec<&str> = effects["effects"].as_array().unwrap().iter().filter_map(|e| e["id"].as_str()).collect();
     // What the core writes there when the effect is one of someone's own.

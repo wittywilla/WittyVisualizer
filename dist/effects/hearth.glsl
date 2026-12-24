@@ -1,6 +1,7 @@
 // Hearth (hearth), generated: edit src/effects/hearth.glsl
 vec4 effect(vec2 uv) {
-  float rise = dt * 0.62;
+  // Tongues that climb at their own pace, so a sudden sound doesn't go up as one flat line.
+  float rise = dt * 0.62 * (0.45 + 1.1 * noise(vec2(uv.x * 11.0 + 3.0, uv.y * 3.0 - time * 1.3)));
   vec2 cell = 1.0 / resolution;
   float sway = (noise(vec2(uv.x * 12.0, uv.y * 7.0 - time * 1.6)) - 0.5) * 0.008;
   vec2 q = vec2(uv.x + sway, uv.y - rise);
