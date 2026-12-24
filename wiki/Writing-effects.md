@@ -67,7 +67,7 @@ A file you add is untrusted, so it's held to a small part of GLSL, and it's refu
 It's then compiled by the app and drawn small in a throwaway graphics context, and refused if it won't compile or is far too slow. While running,
 one that upsets the graphics driver or stays far too slow is taken off the list.
 
-Whatever you write goes through the flash guard, so a flash you draw won't reach the screen as a flash.
+Whatever you write goes through the flash guard, so a flash you draw won't reach the screen as a flash. A pure red doesn't reach it either: it is shown as a rose, an orange or a pink of the same brightness.
 
 An effect is one full-screen picture: there is no geometry. Draw lines and sparks by looking, for each pixel, at the few that are near it (see `src/effects/embers.glsl`).
 `own` is taken: it can't be an effect's id.
