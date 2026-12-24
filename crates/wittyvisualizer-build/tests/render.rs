@@ -481,6 +481,19 @@ struct Guard<'a> {
 
 impl<'a> Guard<'a> {
     fn new(bench: &'a Bench<'a>, size: (u32, u32)) -> Self {
+        Self::with(bench, size, Programs::new(Language::Wgsl).present)
+    }
+
+    /// The guard without its last step, the one that changes a pure red: for seeing which effects would need it.
+    fn leaving_red(bench: &'a Bench<'a>, size: (u32, u32)) -> Self {
+        let present = Programs::new(Language::Wgsl).present;
+        let step = "fn withoutPureRed(";
+        assert!(present.contains(step), "the guard's step for pure reds has another name");
+        let present = present.replace(step, "fn itWouldBe(") + "\nfn withoutPureRed(shown: vec3<f32>) -> vec3<f32> { return shown; }\n";
+        Self::with(bench, size, &present)
+    }
+
+    fn with(bench: &'a Bench<'a>, size: (u32, u32), present: &str) -> Self {
         let g = bench.g;
         let file = Programs::new(Language::Wgsl);
         let layout = g.device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
@@ -498,7 +511,7 @@ impl<'a> Guard<'a> {
         });
         let make = |(w, h)| texture(g, w, h, wgpu::TextureFormat::Rgba8Unorm);
         Self {
-            passes: [&file.reduce, &file.guard, &file.present].map(|s| bench.pipeline(s, &layout)),
+            passes: [file.reduce, file.guard, present].map(|s| bench.pipeline(s, &layout)),
             samplers: [sampler_of(g, true), sampler_of(g, false)],
             picture: make(size),
             reduced: make(REDUCED),
@@ -828,9 +841,9 @@ fn music(t: f64, beats: bool) -> (f64, f64) {
     (left * loud, right * loud)
 }
 
-/// Seven seconds of the music, a sixtieth of a second at a time, as an app hears it.
-fn heard(beats: bool) -> Vec<Vec<i16>> {
-    (0..420 * 800)
+/// Some seconds of the music, a sixtieth of a second at a time, as an app hears it.
+fn heard(beats: bool, seconds: u32) -> Vec<Vec<i16>> {
+    (0..seconds * 48_000)
         .map(|i| music(f64::from(i) / 48_000.0, beats))
         .flat_map(|(l, r)| [l, r].map(|v| (v.clamp(-1.0, 1.0) * 32_000.0) as i16))
         .collect::<Vec<_>>()
@@ -903,8 +916,20 @@ fn the_flash_count_sees_a_strobe_over_a_quarter_of_the_picture() {
     assert_eq!(flashes(&film(30, [0.4, 0.02, 0.02], 15)).1, 2);
 }
 
-/// What the screen shows of an effect from the third to the seventh second of made-up music, as an app runs it.
-fn film(bench: &Bench, catalogue: &Catalogue, id: &str, calm: bool, sound: &[Vec<i16>]) -> Vec<Vec<[f64; 3]>> {
+/// The light of each part of a picture of the size `SMALL`.
+fn parts_of(px: &[u8], light: &[f64]) -> Vec<[f64; 3]> {
+    let mut parts = vec![[0.0; 3]; PARTS.0 * PARTS.1];
+    for (i, p) in px.as_chunks::<4>().0.iter().enumerate() {
+        let (x, y) = (i % SMALL.0 as usize, i / SMALL.0 as usize);
+        let part = &mut parts[y / 4 * PARTS.0 + x / 4];
+        (0..3).for_each(|c| part[c] += light[p[c] as usize] / 16.0);
+    }
+    parts
+}
+
+/// What the guard shows of an effect from the third second of made-up music on, as an app runs it, but with its pure
+/// reds left in ([`Guard::leaving_red`]).
+fn film(bench: &Bench, catalogue: &Catalogue, id: &str, calm: bool, seed: u64, sound: &[Vec<i16>]) -> Vec<Vec<[f64; 3]>> {
     let settings = Settings {
         notice: true,
         on: true,
@@ -913,7 +938,7 @@ fn film(bench: &Bench, catalogue: &Catalogue, id: &str, calm: bool, sound: &[Vec
         calm: if calm { Calm::On } else { Calm::Off },
         ..Settings::default()
     };
-    let mut session = Session::new(catalogue.clone(), settings, &Start { seed: 5, ..Start::default() });
+    let mut session = Session::new(catalogue.clone(), settings, &Start { seed, ..Start::default() });
     session.set_playback(Playback::Playing);
     let mut proof = Proof::new();
     let mut prover = Guard::new(bench, PROOF_SIZE);
@@ -927,7 +952,7 @@ fn film(bench: &Bench, catalogue: &Catalogue, id: &str, calm: bool, sound: &[Vec
     tap.set_rate(48_000);
 
     let pipe = bench.effect_pipeline(id);
-    let mut guard = Guard::new(bench, SMALL);
+    let mut guard = Guard::leaving_red(bench, SMALL);
     let pictures = [0, 1].map(|_| texture(bench.g, SMALL.0, SMALL.1, wgpu::TextureFormat::Rgba8Unorm));
     let light: Vec<f64> = (0..256).map(|v| (f64::from(v) / 255.0).powf(2.2)).collect();
     let mut film = vec![];
@@ -945,38 +970,83 @@ fn film(bench: &Bench, catalogue: &Catalogue, id: &str, calm: bool, sound: &[Vec
             continue;
         }
         let px = read(bench.g, &guard.out, SMALL.0, SMALL.1);
-        let mut parts = vec![[0.0; 3]; PARTS.0 * PARTS.1];
-        for (i, p) in px.as_chunks::<4>().0.iter().enumerate() {
-            let (x, y) = (i % SMALL.0 as usize, i / SMALL.0 as usize);
-            let part = &mut parts[y / 4 * PARTS.0 + x / 4];
-            (0..3).for_each(|c| part[c] += light[p[c] as usize] / 16.0);
-        }
-        film.push(parts);
+        film.push(parts_of(&px, &light));
     }
     film
 }
 
-#[test]
-fn no_effect_flashes_over_a_quarter_of_the_picture() {
-    // At most three general flashes a second and no red one: the limits of WCAG 2.3.1, held by every effect's shown
-    // picture, however the flashes are spread over it. It is one piece of music, on one screen's worth of light.
-    let Some(g) = gpu() else { return };
-    let bench = Bench::new(&g);
-    let catalogue = Catalogue::read(&dist("effects/effects.json"), &dist("transitions.json"), &dist("palettes.json")).unwrap();
-    let sounds = [false, true].map(heard);
-    let mut over = vec![];
+/// At most three general flashes a second and no red one: the limits of WCAG 2.3.1 (its red one is three too), held by
+/// every effect's picture, however the flashes are spread over it. The guard would let no red flash out whatever an effect
+/// draws; one of the module's own shouldn't need that, as its reds would come out as other colours.
+/// `families` are the colour families it may use, all of them for none.
+fn judge(bench: &Bench, families: &[&str], seed: u64, seconds: u32, sounds: &[bool], over: &mut Vec<String>) {
+    let mut catalogue = Catalogue::read(&dist("effects/effects.json"), &dist("transitions.json"), &dist("palettes.json")).unwrap();
+    catalogue.palettes.retain(|p| families.is_empty() || families.contains(&p.id.as_str()));
+    assert!(!catalogue.palettes.is_empty(), "no such colours: {families:?}");
+    let sounds: Vec<_> = sounds.iter().map(|&beats| (beats, heard(beats, seconds))).collect();
     for id in effect_ids() {
         for calm in [false, true] {
-            for beats in [false, true] {
-                let film = film(&bench, &catalogue, &id, calm, &sounds[usize::from(beats)]);
-                assert!(film.len() > 200, "{id} drew {} pictures", film.len());
+            for (beats, sound) in &sounds {
+                let film = film(bench, &catalogue, &id, calm, seed, sound);
+                assert!(film.len() > seconds as usize * 60 - 220, "{id} drew {} pictures", film.len());
                 let (general, red) = flashes(&film);
-                println!("{id}, calm {calm}, beats {beats}: {general} general, {red} red");
+                let line = format!("{id}, calm {calm}, beats {beats}, colours {families:?}, seed {seed}: {general} general, {red} red");
+                println!("{line}");
                 if general > 3 || red > 0 {
-                    over.push(format!("{id} (calm {calm}, beats {beats}): {general} general, {red} red"));
+                    over.push(line);
                 }
             }
         }
     }
+}
+
+#[test]
+fn no_effect_flashes_over_a_quarter_of_the_picture() {
+    let Some(g) = gpu() else { return };
+    let bench = Bench::new(&g);
+    let mut over = vec![];
+    judge(&bench, &[], 5, 7, &[false, true], &mut over);
+    // The reddest family, for long enough to come to its reds: Lantern Knots had red flashes here once.
+    judge(&bench, &["ember"], 5, 20, &[false], &mut over);
     assert!(over.is_empty(), "{over:#?}");
+}
+
+/// The same for long enough that every effect goes through its colours. It takes minutes, so it is left out unless asked
+/// for by name, and a package is only made after it: see CONTRIBUTING.md.
+#[test]
+#[ignore = "takes minutes: cargo test -p wittyvisualizer-build --test render -- --ignored"]
+fn no_effect_flashes_in_minutes_of_music() {
+    let Some(g) = gpu() else { panic!("this one needs a graphics card") };
+    let bench = Bench::new(&g);
+    let mut over = vec![];
+    for seed in [1, 2] {
+        judge(&bench, &[], seed, 50, &[false, true], &mut over);
+    }
+    for family in ["ember", "neon"] {
+        judge(&bench, &[family], 5, 50, &[false, true], &mut over);
+    }
+    assert!(over.is_empty(), "{over:#?}");
+}
+
+#[test]
+fn the_guard_lets_no_saturated_red_out_and_the_flash_test_sees_the_ones_it_stopped() {
+    let Some(g) = gpu() else { return };
+    let bench = Bench::new(&g);
+    let block = guard::block(GUARD, 1.0 / 60.0, SMALL.0, SMALL.1);
+    // Red stripes that move inside the guard's tiles, one part of the picture wide.
+    let film = |mut guard: Guard| -> Vec<Vec<[f64; 3]>> {
+        let light: Vec<f64> = (0..256).map(|v| (f64::from(v) / 255.0).powf(2.2)).collect();
+        (0..240u32)
+            .map(|n| {
+                let row = (0..SMALL.0).flat_map(|x| [if (x + n / 2) % 12 < 5 { 255 } else { 0 }, 0, 0, 255]).collect::<Vec<u8>>();
+                let shown = guard.show(&row.repeat(SMALL.1 as usize), &block);
+                parts_of(&shown, &light)
+            })
+            .collect()
+    };
+    let purest = |film: &[Vec<[f64; 3]>]| film.iter().flatten().map(|p| p[0] / p.iter().sum::<f64>().max(1e-9)).fold(0.0, f64::max);
+    let (was, now) = (film(Guard::leaving_red(&bench, SMALL)), film(Guard::new(&bench, SMALL)));
+    assert!(flashes(&was).1 > 0, "the count sees no red flash where there is one");
+    assert!(purest(&was) > 0.99);
+    assert!(purest(&now) < 0.8, "a saturated red came out: {}", purest(&now));
 }

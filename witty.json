@@ -11,6 +11,7 @@
   "server": ">=0.10.0-alpha",
   "summary": "Light shows that follow the music: spectrum bars, scopes, plasma, tunnels, starfields, feedback and more, full screen.",
   "description": "docs/description.md",
+  "icon": "icon.svg",
   "categories": [
     "music"
   ],

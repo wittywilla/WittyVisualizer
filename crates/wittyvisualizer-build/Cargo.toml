@@ -11,8 +11,8 @@ unsafe_code = "forbid"
 
 [dependencies]
 serde_json = { version = "1", features = ["preserve_order"] }
-witty-visualizer-core = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "83b4cb9ad4f8a7c07dbf6c53b98dd0acb58769e2" }
-witty-visualizer-shader = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "83b4cb9ad4f8a7c07dbf6c53b98dd0acb58769e2", features = ["glsl-out"] }
+witty-visualizer-core = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "cbdc437f3ee907e58416a2d7b861a1f91f88302f" }
+witty-visualizer-shader = { git = "https://github.com/wittywilla/WittyMediaSDK", rev = "cbdc437f3ee907e58416a2d7b861a1f91f88302f", features = ["glsl-out"] }
 
 [dev-dependencies]
 wgpu = { version = "31", default-features = false, features = ["std", "wgsl", "metal", "vulkan", "dx12", "gles"] }

@@ -12,6 +12,12 @@ const SIZES = new Uint32Array([64, 60, 32, 15, 8, 5, 2048, 1920])
 function card(broken = {}) {
   const toCanvas = []
   const alphaOnly = []
+  const passes = []
+  const cleared = []
+  const gone = []
+  const bound = {}
+  let made = 0
+  let unit = ''
   let mask = 'all'
   let target = null
   let program = null
@@ -26,8 +32,16 @@ function card(broken = {}) {
     colorMask: (...on) => { mask = on.join() === 'false,false,false,true' ? 'alpha' : on.every(Boolean) ? 'all' : 'other' },
     drawArrays: () => {
       if (target === null) toCanvas.push(program.source)
+      passes.push({ source: program.source, second: bound.TEXTURE1, to: target?.texture })
       if (mask !== 'all') alphaOnly.push([mask, program.source])
     },
+    createTexture: () => ({ n: ++made }),
+    createFramebuffer: () => ({ n: ++made }),
+    bindTexture: (_, t) => { bound[unit] = t },
+    activeTexture: (u) => { unit = u },
+    framebufferTexture2D: (_, _at, _kind, t) => { target.texture = t },
+    clear: () => { cleared.push(target?.texture) },
+    deleteTexture: (t) => { gone.push(t) },
     checkFramebufferStatus: () => broken.framebuffer ? 1 : 'FRAMEBUFFER_COMPLETE',
     getError: () => broken.error ? 1281 : 'NO_ERROR',
     isContextLost: () => !!broken.lost,
@@ -38,7 +52,7 @@ function card(broken = {}) {
     getProgramInfoLog: () => '',
   }
   const gl = new Proxy(own, { get: (t, k) => t[k] ?? (/^[A-Z]/.test(String(k)) ? k : () => ({})) })
-  return { canvas: { width: 0, height: 0, getContext: () => gl }, toCanvas, alphaOnly }
+  return { canvas: { width: 0, height: 0, getContext: () => gl }, toCanvas, alphaOnly, passes, cleared, gone }
 }
 
 function core(proof = null) {
@@ -123,4 +137,29 @@ test('a new size keeps the alpha of the last picture pixel for pixel, and draws 
     assert.match(source, /texelFetch/)
   }
   assert.equal(toCanvas.length, 3, 'only the guard draws on the canvas')
+})
+
+// What the guard knows of the last second is what stops the next flash: a place that changes its size mustn't empty it.
+test('a new size leaves the memory of the guard as it is', () => {
+  const { canvas, passes, cleared, gone } = card()
+  const gl = new Gl(canvas, pack)
+  const c = core()
+  gl.prove(c, SIZES)
+  gl.draw(c, effects, 100, 50)
+  const at = passes.length
+  const [wiped, lost] = [cleared.length, gone.length]
+  let last = passes.findLast((p) => p.source.includes('pass guard')).to
+  for (const [w, h] of [[100, 50], [70, 35], [70, 35], [160, 90], [40, 100]]) {
+    gl.draw(c, effects, w, h)
+    const pass = passes.findLast((p) => p.source.includes('pass guard'))
+    assert.equal(pass.second, last, `at ${w} x ${h} it goes on from what it knew`)
+    assert.equal(passes.findLast((p) => p.source.includes('pass present')).second, pass.to)
+    last = pass.to
+  }
+  const guards = new Set(passes.slice(at).filter((p) => p.source.includes('pass guard')).map((p) => p.to))
+  assert.equal(guards.size, 2)
+  for (const t of guards) {
+    assert.ok(!cleared.slice(wiped).includes(t), 'it was emptied')
+    assert.ok(!gone.slice(lost).includes(t), 'it was thrown away')
+  }
 })

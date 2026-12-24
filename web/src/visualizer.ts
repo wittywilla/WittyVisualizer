@@ -36,6 +36,8 @@ export type Options = SoundOptions & {
   /** For an app that has a full screen of its own: move the element there (or back), then call `setPlace`. Without it the
    * element itself goes full screen. From `mini`, this is also a press on the thumbnail. */
   onPlace?: (place: Place) => void
+  /** The address of the cover of what plays. It is shown where nothing can be drawn; without it, a calm still is. */
+  cover?: string
   /** Someone turned it off. Take it away with `unmount`. */
   onClosed?: () => void
   /** Where effects of someone's own are kept (`deviceStore(person)`). Without it none can be added. */
@@ -54,6 +56,8 @@ export type Mounted = {
   /** Say this whenever it changes; it starts as `playing`. */
   setPlayback: (state: 'playing' | 'paused' | 'stopped') => void
   setPlace: (place: Place) => void
+  /** Another song's cover, or none. */
+  setCover: (address: string | undefined) => void
   /** Settings that were changed somewhere else. */
   setSettings: (settings: Record<string, unknown>) => void
   /** Turns it on again after it was turned off. */
@@ -97,7 +101,23 @@ export async function mount(parent: HTMLElement, options: Options): Promise<Moun
   let canvas = document.createElement('canvas')
   canvas.hidden = true
   canvas.setAttribute('aria-hidden', 'true')
-  root.append(probe, canvas)
+  // What is seen where nothing can be drawn, so that the place is never an empty box: the cover, or a still of its own.
+  const standIn = document.createElement('div')
+  standIn.className = 'stand-in'
+  standIn.hidden = true
+  standIn.setAttribute('aria-hidden', 'true')
+  const cover = document.createElement('img')
+  cover.alt = ''
+  cover.addEventListener('load', () => { cover.hidden = false })
+  cover.addEventListener('error', () => { cover.hidden = true })
+  const setCover = (address: string | undefined) => {
+    cover.hidden = true
+    if (address) cover.src = address
+    else cover.removeAttribute('src')
+  }
+  setCover(options.cover)
+  standIn.append(cover)
+  root.append(probe, standIn, canvas)
 
   const calmQuery = matchMedia('(prefers-reduced-motion: reduce)')
   const settings = safeSettings(JSON.stringify(options.settings ?? {}))
@@ -145,6 +165,7 @@ export async function mount(parent: HTMLElement, options: Options): Promise<Moun
     const view = JSON.parse(core.view()) as View
     controls.render(view, rtl)
     const phase = core.phase()
+    standIn.hidden = gl !== null && phase !== 'noGuard'
     host.classList.toggle('still-pointer', !view.controls && phase === 'drawing')
     // Nothing is seen of the canvas but what the guard let through.
     canvas.hidden = !(hasPicture && (phase === 'drawing' || phase === 'still' || phase === 'hidden'))
@@ -410,6 +431,7 @@ export async function mount(parent: HTMLElement, options: Options): Promise<Moun
     element: host,
     setPlayback: (state) => { if (!closed) { core.setPlayback(state); wake() } },
     setPlace: (to) => { if (!closed) { setPlace(to); measure() } },
+    setCover: (address) => { if (!closed) setCover(address) },
     setSettings: (s) => { if (!closed) { core.setSettings(safeSettings(JSON.stringify(s))); wake() } },
     turnOn: () => { if (!closed) { core.act('{"do":"controls"}', clock()); core.turnOn(); wake() } },
     themeChanged: measure,

@@ -27,7 +27,7 @@ Where: **data** is this repository's `dist/`, `settings.json` and `witty.json`; 
 | VIS-019 | Frame rate readout | built | core. Client says what it drew (`set_drawn`) |
 | VIS-020 | Quiet mode | built | core |
 | VIS-021 | Stops when hidden | built | core, web. Client says when its window can't be seen |
-| VIS-022 | Renderers | built | WebGL 2 and wgpu. The plain-canvas fallback is dropped: with no guard nothing is drawn |
+| VIS-022 | Renderers | built | WebGL 2 and wgpu. The plain-canvas fallback is dropped: with no guard nothing is drawn. The web part then shows a card with the reason over the cover or a calm still |
 | VIS-023 | Audio analysis | built | core |
 | VIS-024 | Hearing the music, or a pattern and why | built | core, web. Client |
 | VIS-025 | Sample tap that never blocks | built | core |
