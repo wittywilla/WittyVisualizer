@@ -90,7 +90,7 @@ export function Visualizer({ http, engine, paused, person, settings, save, off }
 - **Full screen**: without `onPlace` the element goes full screen by itself (and covers the page where a browser has no full screen for elements). An app with a full screen of its own gives `onPlace(place)`, moves the element, and then calls `mounted.setPlace(place)`.
 - **Small**: mount with `place: 'mini'` in a thumbnail. It draws at 20 frames a second at most, and is one button, which asks for `full`.
 - **Keys** are taken at the window before the player sees them. One that is the visualizer's is stopped (`defaultPrevented`); any other goes on to the player. In the panel the arrows and letters stay the player's until the visualizer has the focus.
-- **A remote** needs nothing: its keys are keys. **A game controller**: `tv.ts` already turns it into keys; to have the shoulders change effects and X mark a favourite, offer each press first with `mounted.pad(button)`, and go on only if it says false.
+- **A remote** needs nothing: its keys are keys. **A game controller**: `tv.ts` already turns it into keys; to have the shoulders change effects and X mark a favorite, offer each press first with `mounted.pad(button)`, and go on only if it says false.
 - **With the player.** `settings.on` is "Show it when I open the full player": when it is true, turn it on with the full player, and otherwise leave it off until the button or V is used.
 - **The theme** is read from the variables themes set (`--accent`, `--accent-fg`, `--accent-text`, `--bg-2`, `--bg-3`, `--fg`, `--fg-2`, `--border-strong`, `--danger`), and seen again when the page's root changes `class`, `style`, `data-theme`, `dir` or `lang`. If a theme comes any other way, call `mounted.themeChanged()`.
 - **Words** are the English text, as in the app's own `t`, with `{names}` in it. Effects' names and descriptions go through it too.
@@ -143,7 +143,7 @@ The module's view (`dist/index.html`) shows one still picture of each effect, wi
 
 `dist/words.json` is a sorted list of every English text either client can hand to `translate`, for the app to translate ahead (texts built around an effect of someone’s own, such as why it was refused, are not in it).
 
-`Pack::load` keeps the shaders of the effects and transitions. The names and colours go to the core, and the guard comes from it:
+`Pack::load` keeps the shaders of the effects and transitions. The names and colors go to the core, and the guard comes from it:
 
 ```rust
 use witty_visualizer_core::{guard::{Language, Programs}, session::Catalogue};
@@ -152,7 +152,7 @@ let catalogue = Catalogue::read(&effects_json, &transitions_json, &palettes_json
 let guard = Programs::new(Language::Wgsl); // reduce, guard, present: not read from the module
 ```
 
-The guard has one pass more than the client's old one. An effect whose WGSL doesn't pass naga must not be in the catalogue either, as a plan names an effect by its place in it: take it out of both.
+The guard has one pass more than the client's old one. An effect whose WGSL doesn't pass naga must not be in the catalog either, as a plan names an effect by its place in it: take it out of both.
 
 ### 2. The drawing
 
@@ -265,7 +265,7 @@ One that draws far too slowly, or was showing when the graphics card went away, 
 | Esc | Back | B | closes a sheet, then leaves full screen |
 | P, N | | LB, RB | the effect before and after |
 | R | | Y | random order |
-| S | | X | marks a favourite |
+| S | | X | marks a favorite |
 | F | | Start | full screen |
 | + − | | | how strongly it reacts |
 | V | | | off |
