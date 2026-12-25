@@ -1,7 +1,7 @@
 /*wittyvisualizer
 {
   "format": 1, "id": "prism", "name": "Prism Wheel",
-  "description": "A kaleidoscope: shards of colour folded into a wheel that gains and loses sides as the song moves on.",
+  "description": "A kaleidoscope: shards of color folded into a wheel that gains and loses sides as the song moves on.",
   "tags": ["kaleidoscope"], "cost": 2, "motion": "lively", "feedback": true
 }
 */

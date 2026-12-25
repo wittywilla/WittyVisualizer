@@ -1,7 +1,7 @@
 /*wittyvisualizer
 {
   "format": 1, "id": "rings", "name": "Aurora Rings",
-  "description": "Glowing rings that swell with the bass and ripple outward in the colours of the theme. Slow and soft.",
+  "description": "Glowing rings that swell with the bass and ripple outward in the colors of the theme. Slow and soft.",
   "tags": ["calm", "rings"], "cost": 2, "motion": "gentle"
 }
 */

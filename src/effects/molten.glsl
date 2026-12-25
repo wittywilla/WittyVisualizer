@@ -1,7 +1,7 @@
 /*wittyvisualizer
 {
   "format": 1, "id": "molten", "name": "Molten Glass",
-  "description": "Sine plasma with a glassy sheen. Bass swells the folds, and the colours roll through it.",
+  "description": "Sine plasma with a glassy sheen. Bass swells the folds, and the colors roll through it.",
   "tags": ["plasma", "classic"], "cost": 1, "motion": "gentle"
 }
 */

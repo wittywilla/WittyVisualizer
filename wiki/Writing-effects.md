@@ -1,6 +1,6 @@
 # Writing effects
 
-An effect is one text file: a description in a comment, then a shader. It's valid GLSL, so a code editor colours it. The build turns it into WGSL and GLSL ES 3.0 for the apps.
+An effect is one text file: a description in a comment, then a shader. It's valid GLSL, so a code editor colors it. The build turns it into WGSL and GLSL ES 3.0 for the apps.
 
 ```glsl
 /*wittyvisualizer
@@ -28,7 +28,7 @@ vec4 effect(vec2 uv) {
 | `format` | Always 1 for now |
 | `id` | Up to 40 lower-case letters, numbers and dashes, unique among effects |
 | `name` | Up to 40 characters, shown in the list |
-| `description`, `author`, `license` | Optional. Please say the licence if you share it |
+| `description`, `author`, `license` | Optional. Please say the license if you share it |
 | `tags` | Optional, up to 8 short words |
 | `cost` | 1 to 3: how hard it works the graphics card. 3 is left out on weak machines |
 | `motion` | `gentle`, or `lively`, which calm mode leaves out. Be honest: people rely on it |
@@ -45,7 +45,7 @@ vec4 effect(vec2 uv) {
 | `spectrum(x)`, `peak(x)` | 0 to 1 across low to high notes; the same with slowly falling peaks |
 | `history(x, age)` | The spectrum as it was: age 0 is now, age 1 about a second ago |
 | `wave(x)`, `waveL(x)`, `waveR(x)` | The sound's shape, -1 to 1 |
-| `palette(t)` | The colours of the moment, which move by themselves |
+| `palette(t)` | The colors of the moment, which move by themselves |
 | `prev(uv)` | Your last picture (`feedback` only). Its alpha is yours to keep numbers in |
 | `centred(uv)`, `rot(a)`, `aspect`, `resolution` | y from -1 to 1 with x in shape; a rotation; the screen's shape and size |
 | `hash(x)`, `hash2(p)`, `noise(p)`, `fbm(p)` | Noise |

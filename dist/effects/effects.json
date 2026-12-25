@@ -52,7 +52,7 @@
     {
       "id": "rings",
       "name": "Aurora Rings",
-      "description": "Glowing rings that swell with the bass and ripple outward in the colours of the theme. Slow and soft.",
+      "description": "Glowing rings that swell with the bass and ripple outward in the colors of the theme. Slow and soft.",
       "tags": [
         "calm",
         "rings"
@@ -188,7 +188,7 @@
     {
       "id": "molten",
       "name": "Molten Glass",
-      "description": "Sine plasma with a glassy sheen. Bass swells the folds, and the colours roll through it.",
+      "description": "Sine plasma with a glassy sheen. Bass swells the folds, and the colors roll through it.",
       "tags": [
         "plasma",
         "classic"
@@ -233,7 +233,7 @@
     {
       "id": "prism",
       "name": "Prism Wheel",
-      "description": "A kaleidoscope: shards of colour folded into a wheel that gains and loses sides as the song moves on.",
+      "description": "A kaleidoscope: shards of color folded into a wheel that gains and loses sides as the song moves on.",
       "tags": [
         "kaleidoscope"
       ],

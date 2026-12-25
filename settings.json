@@ -134,21 +134,21 @@
       "x-witty-group": "Effect"
     },
     "favouritesOnly": {
-      "title": "Only my favourites",
-      "description": "Favourites are chosen with the heart in the visualizer.",
+      "title": "Only my favorites",
+      "description": "Favorites are chosen with the heart in the visualizer.",
       "type": "boolean",
       "default": false,
       "x-witty-scope": "person",
       "x-witty-group": "Effect"
     },
     "colour": {
-      "title": "Colour",
+      "title": "Color",
       "type": "string",
       "default": "effect",
       "oneOf": [
         {
           "const": "effect",
-          "title": "The effect's own colours"
+          "title": "The effect's own colors"
         },
         {
           "const": "theme",
