@@ -86,18 +86,19 @@
         }
       ],
       "x-witty-scope": "person",
-      "x-witty-group": "Effect"
+      "x-witty-group": "Effect",
+      "description": "The one it starts with. Change it while you watch with the arrow keys or the buttons."
     },
     "random": {
-      "title": "Pick effects at random",
-      "description": "Off: the effect above stays until you change it.",
+      "title": "Random order",
+      "description": "The next effect can be any of them. Off: they come one after another.",
       "type": "boolean",
       "default": true,
       "x-witty-scope": "person",
       "x-witty-group": "Effect"
     },
     "cycleSec": {
-      "title": "Auto-change",
+      "title": "Change the effect by itself",
       "type": "string",
       "default": "0",
       "oneOf": [
@@ -131,7 +132,8 @@
         }
       ],
       "x-witty-scope": "person",
-      "x-witty-group": "Effect"
+      "x-witty-group": "Effect",
+      "description": "How long each effect stays while the music plays."
     },
     "favouritesOnly": {
       "title": "Only my favorites",
@@ -156,7 +158,8 @@
         }
       ],
       "x-witty-scope": "person",
-      "x-witty-group": "Effect"
+      "x-witty-group": "Effect",
+      "description": "With the theme's accent, every effect takes the color of your theme."
     },
     "calm": {
       "title": "Calm mode",
@@ -207,7 +210,8 @@
       "maximum": 200,
       "default": 100,
       "x-witty-scope": "person",
-      "x-witty-group": "Effect settings"
+      "x-witty-group": "Effect settings",
+      "description": "Raise it for quiet music, lower it for loud music."
     },
     "scale": {
       "title": "Quality",
@@ -244,7 +248,8 @@
       "type": "boolean",
       "default": false,
       "x-witty-scope": "person",
-      "x-witty-group": "Effect settings"
+      "x-witty-group": "Effect settings",
+      "description": "How many pictures are drawn each second."
     }
   }
 }
