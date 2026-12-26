@@ -1,7 +1,8 @@
-# WittyVisualizer
+Light shows that follow the music you play, drawn by your own device.
 
-Light shows that follow the music, full screen or in a panel: spectrum bars, scopes, plasma, tunnels, starfields, feedback and fire. Eighteen effects, eight color families, and four ways of changing from one effect to the next.
+- Eighteen effects, from spectrum bars and scopes to tunnels, starfields and fire.
+- Eight color sets and four ways of changing from one effect to the next, at random or from your favorites.
+- Choose how strongly and how fast it moves, and the picture quality.
+- Calm mode leaves out the lively effects, and flashes are held back.
 
-The apps draw it themselves, on your device, so it costs the server nothing. It is off until someone turns it on, after a notice about flashing light. Calm mode leaves out the lively effects and holds the picture to stricter limits, and a flash guard sits in the last step of drawing where no effect can get around it.
-
-Each person chooses their own effect, how it changes, how strongly it reacts, how fast it moves, the colors, and the quality, in Settings.
+It is off until you turn it on, after a warning about flashing light. It adds no work for the server and sends nothing anywhere.
