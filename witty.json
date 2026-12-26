@@ -9,7 +9,7 @@
   "status": "stable",
   "api": "7",
   "server": ">=0.10.0-alpha",
-  "summary": "Light shows that follow the music: spectrum bars, scopes, plasma, tunnels, starfields, feedback and more, full screen.",
+  "summary": "Watch light shows that move with your music, full screen or in a panel",
   "description": "docs/description.md",
   "icon": "icon.svg",
   "categories": [

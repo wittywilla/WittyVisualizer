@@ -3,6 +3,10 @@
 What changed in WittyVisualizer, newest first. What changed before it had a repository of its own is in the
 [WittyMediaServer changelog](https://github.com/wittywilla/WittyMediaServer/blob/master/CHANGELOG.md).
 
+## Unreleased
+
+- **The settings say what they do**: random order, how long an effect stays, and what sensitivity is for.
+
 ## 0.6.0
 
 ### What's new
